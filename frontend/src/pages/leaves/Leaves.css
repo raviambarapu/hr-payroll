@@ -1,0 +1,290 @@
+
+.leaves-page {
+  padding: 30px 40px;
+  background: #f4f6fb;
+  min-height: calc(100vh - 70px);
+  color: #17243b;
+}
+
+.leaves-heading {
+  margin-bottom: 28px;
+}
+
+.page-eyebrow {
+  color: #7890b3;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.leaves-heading h1 {
+  margin: 9px 0 5px;
+  font-size: 27px;
+  font-weight: 700;
+}
+
+.leaves-heading p,
+.section-heading p {
+  color: #8190a8;
+  font-size: 13px;
+  margin: 0;
+}
+
+.leave-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-bottom: 25px;
+}
+
+.leave-stat-card,
+.leave-form-card,
+.leave-history-card {
+  background: #ffffff;
+  border: 1px solid #e9edf4;
+  border-radius: 12px;
+  padding: 22px;
+}
+
+.leave-stat-card span {
+  color: #7b8ba4;
+  font-size: 13px;
+}
+
+.leave-stat-card h2 {
+  font-size: 27px;
+  margin: 12px 0 0;
+}
+
+.pending-number {
+  color: #d69b27;
+}
+
+.approved-number {
+  color: #16a36a;
+}
+
+.rejected-number {
+  color: #dc5555;
+}
+
+.leave-content {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.section-heading {
+  margin-bottom: 22px;
+}
+
+.section-heading h2 {
+  font-size: 18px;
+  margin: 0 0 7px;
+}
+
+.leave-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #34445f;
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 13px;
+  border: 1px solid #dfe5ef;
+  border-radius: 7px;
+  outline: none;
+  background: #fff;
+  color: #26364e;
+  font: inherit;
+  font-size: 13px;
+}
+
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus {
+  border-color: #397be8;
+  box-shadow: 0 0 0 3px rgba(57, 123, 232, 0.1);
+}
+
+.full-width {
+  grid-column: 1 / -1;
+}
+
+.submit-leave-btn {
+  margin-top: 20px;
+  background: #397be8;
+  border: none;
+  border-radius: 7px;
+  color: white;
+  padding: 12px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.submit-leave-btn:hover {
+  background: #2867d0;
+}
+
+.leave-empty {
+  text-align: center;
+  padding: 45px 15px;
+  color: #8794a9;
+}
+
+.leave-empty h3 {
+  color: #34445f;
+  font-size: 16px;
+}
+
+.leave-empty p {
+  font-size: 13px;
+}
+
+.leave-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.leave-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.leave-table th,
+.leave-table td {
+  padding: 15px 12px;
+  border-bottom: 1px solid #edf0f5;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.leave-table th {
+  color: #8390a5;
+  font-weight: 600;
+  background: #fafbfd;
+}
+
+.leave-table td {
+  color: #40516b;
+}
+
+.leave-status {
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.leave-status.pending {
+  color: #a87913;
+  background: #fff5d9;
+}
+
+.leave-status.approved {
+  color: #168456;
+  background: #e4f7ed;
+}
+
+.leave-status.rejected {
+  color: #c44242;
+  background: #fde9e9;
+}
+
+/* Approve and Reject buttons */
+
+.leave-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.approve-btn,
+.reject-btn {
+  border: none;
+  padding: 9px 12px;
+  border-radius: 6px;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s ease;
+}
+
+.approve-btn {
+  background: #168653;
+}
+
+.approve-btn:hover {
+  background: #116b41;
+}
+
+.reject-btn {
+  background: #dc4545;
+}
+
+.reject-btn:hover {
+  background: #bd3030;
+}
+
+/* Display final decision */
+
+.completed-action {
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #64748b;
+}
+
+@media (max-width: 900px) {
+  .leave-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .leaves-page {
+    padding: 22px;
+  }
+
+  .leave-actions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 600px) {
+  .leave-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .full-width {
+    grid-column: auto;
+  }
+
+  .leave-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .leave-form-card,
+  .leave-history-card {
+    padding: 16px;
+  }
+}

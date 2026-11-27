@@ -1,0 +1,234 @@
+
+.payroll-page {
+  padding: 30px 40px;
+  min-height: calc(100vh - 70px);
+  background: #f4f6fb;
+  color: #17243b;
+}
+
+.payroll-heading {
+  margin-bottom: 28px;
+}
+
+.payroll-heading .eyebrow {
+  font-size: 11px;
+  color: #8192ad;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+}
+
+.payroll-heading h1 {
+  font-size: 27px;
+  margin: 9px 0 6px;
+}
+
+.payroll-heading p {
+  color: #8190a8;
+  font-size: 13px;
+}
+
+.payroll-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.payroll-stat-card,
+.payroll-process-card,
+.payroll-table-card {
+  background: #fff;
+  border: 1px solid #e8edf4;
+  border-radius: 12px;
+  padding: 22px;
+}
+
+.payroll-stat-card span {
+  font-size: 13px;
+  color: #8090a8;
+}
+
+.payroll-stat-card h2 {
+  font-size: 23px;
+  margin: 14px 0 7px;
+}
+
+.payroll-stat-card small {
+  color: #9aa6b8;
+  font-size: 11px;
+}
+
+.deduction-color {
+  color: #dc8c3b;
+}
+
+.net-color,
+.net-salary {
+  color: #15996b !important;
+  font-weight: 700;
+}
+
+.payroll-process-card {
+  margin-bottom: 24px;
+}
+
+.payroll-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+.payroll-section-heading h2 {
+  font-size: 18px;
+  margin: 0 0 7px;
+}
+
+.payroll-section-heading p {
+  font-size: 12px;
+  color: #8997aa;
+  margin: 0;
+}
+
+.payroll-icon,
+.empty-payroll-icon {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #eaf1ff;
+  color: #397be8;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.payroll-process-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 18px;
+  align-items: end;
+}
+
+.payroll-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.payroll-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #45556e;
+}
+
+.payroll-field input {
+  padding: 12px;
+  border: 1px solid #dfe5ef;
+  border-radius: 7px;
+  font-size: 13px;
+  color: #34445f;
+  background: #fff;
+}
+
+.run-payroll-btn {
+  border: none;
+  border-radius: 7px;
+  background: #397be8;
+  color: white;
+  padding: 13px 22px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.run-payroll-btn:hover {
+  background: #2867d0;
+}
+
+.payroll-record-count {
+  background: #edf3ff;
+  color: #397be8;
+  border-radius: 20px;
+  padding: 7px 12px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.payroll-empty {
+  text-align: center;
+  padding: 45px 15px;
+  color: #8997aa;
+  font-size: 13px;
+}
+
+.empty-payroll-icon {
+  margin: 0 auto 14px;
+}
+
+.payroll-empty h3 {
+  color: #34445f;
+  font-size: 16px;
+}
+
+.payroll-empty p {
+  font-size: 12px;
+}
+
+.payroll-table-wrapper {
+  overflow-x: auto;
+}
+
+.payroll-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.payroll-table th,
+.payroll-table td {
+  padding: 15px 12px;
+  border-bottom: 1px solid #edf0f5;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.payroll-table th {
+  color: #8390a5;
+  background: #fafbfd;
+  font-weight: 600;
+}
+
+.payroll-table td {
+  color: #40516b;
+}
+
+.payroll-status {
+  padding: 6px 11px;
+  border-radius: 20px;
+  color: #a87913;
+  background: #fff5d9;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .payroll-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .payroll-page {
+    padding: 22px;
+  }
+}
+
+@media (max-width: 600px) {
+  .payroll-process-form {
+    grid-template-columns: 1fr;
+  }
+
+  .payroll-stats {
+    grid-template-columns: 1fr 1fr;
+  }
+}

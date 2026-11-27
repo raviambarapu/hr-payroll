@@ -1,0 +1,1 @@
+Alembic migration folder. Initialize migrations with `alembic init alembic` after configuring alembic.ini.
