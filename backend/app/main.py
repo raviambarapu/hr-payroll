@@ -4,9 +4,11 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings as app_settings
 from app.database import Base, engine
+from app.routers import auth
 
 # Import all models so SQLAlchemy registers their tables
 from app import models  # noqa: F401
+from app.models.company_setting import CompanySettings
 
 # Import API routers
 from app.routers import (
@@ -24,7 +26,7 @@ from app.routers import (
 # Create FastAPI application
 app = FastAPI(
     title="PayFlow HR & Payroll API",
-    description="HR and payroll management API without login or role-based access.",
+    description="HR and payroll management API with public registration and login.",
     version="1.0.0",
 )
 
@@ -34,12 +36,12 @@ app.add_middleware(
     allow_origins=[
         origin.strip()
         for origin in app_settings.cors_origins.split(",")
+        if origin.strip()
     ],
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
 
 # Create database tables when the application starts
 @app.on_event("startup")
@@ -49,6 +51,7 @@ def create_tables():
 
 # Register API routers
 routers = [
+    auth.router,
     dashboard.router,
     employees.router,
     departments.router,

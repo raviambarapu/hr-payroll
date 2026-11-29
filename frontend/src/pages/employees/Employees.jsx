@@ -1,5 +1,4 @@
 
-
 import { useEffect, useState } from "react";
 
 const API_URL = "http://127.0.0.1:8000/api";
@@ -11,6 +10,17 @@ export default function Employees() {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  // Store frontend-hidden employee IDs in browser storage
+  const [hiddenEmployeeIds, setHiddenEmployeeIds] = useState(() => {
+    try {
+      return JSON.parse(
+        localStorage.getItem("payflow_hidden_employees") || "[]"
+      );
+    } catch {
+      return [];
+    }
+  });
 
   const [form, setForm] = useState({
     employee_code: "",
@@ -36,7 +46,11 @@ export default function Employees() {
       }
 
       const data = await response.json();
-      setEmployees(data);
+      const employeeList = Array.isArray(data)
+        ? data
+        : data.items || [];
+
+      setEmployees(employeeList);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -50,7 +64,9 @@ export default function Employees() {
 
       if (response.ok) {
         const data = await response.json();
-        setDepartments(data);
+        setDepartments(
+          Array.isArray(data) ? data : data.items || []
+        );
       }
     } catch (err) {
       console.error("Department loading error:", err);
@@ -61,6 +77,33 @@ export default function Employees() {
     loadEmployees();
     loadDepartments();
   }, []);
+
+  // Delete employee from frontend only
+  function handleDeleteEmployee(employeeId) {
+    const confirmed = window.confirm(
+      "Are you sure you want to remove this employee from the frontend?"
+    );
+
+    if (!confirmed) return;
+
+    const updatedHiddenIds = [
+      ...hiddenEmployeeIds,
+      employeeId
+    ];
+
+    setHiddenEmployeeIds(updatedHiddenIds);
+
+    localStorage.setItem(
+      "payflow_hidden_employees",
+      JSON.stringify(updatedHiddenIds)
+    );
+
+    setEmployees((previousEmployees) =>
+      previousEmployees.filter(
+        (employee) => employee.id !== employeeId
+      )
+    );
+  }
 
   function handleChange(e) {
     setForm({
@@ -97,7 +140,9 @@ export default function Employees() {
         throw new Error(
           typeof data.detail === "string"
             ? data.detail
-            : JSON.stringify(data.detail || "Could not create employee")
+            : JSON.stringify(
+                data.detail || "Could not create employee"
+              )
         );
       }
 
@@ -120,7 +165,12 @@ export default function Employees() {
     }
   }
 
-  const filteredEmployees = employees.filter((employee) => {
+  // Hide employees selected for frontend deletion
+  const visibleEmployees = employees.filter(
+    (employee) => !hiddenEmployeeIds.includes(employee.id)
+  );
+
+  const filteredEmployees = visibleEmployees.filter((employee) => {
     const searchText = search.toLowerCase();
 
     return (
@@ -233,7 +283,12 @@ export default function Employees() {
                   onChange={handleChange}
                   placeholder={placeholder}
                   type={name === "email" ? "email" : "text"}
-                  required={["employee_code", "first_name", "last_name", "email"].includes(name)}
+                  required={[
+                    "employee_code",
+                    "first_name",
+                    "last_name",
+                    "email"
+                  ].includes(name)}
                 />
               </div>
             ))}
@@ -315,7 +370,7 @@ export default function Employees() {
             marginBottom: "20px"
           }}
         >
-          <h2>Employee Directory ({employees.length})</h2>
+          <h2>Employee Directory ({visibleEmployees.length})</h2>
 
           <input
             style={{
@@ -349,7 +404,8 @@ export default function Employees() {
                     "Email",
                     "Designation",
                     "Department ID",
-                    "Status"
+                    "Status",
+                    "Action"
                   ].map((heading) => (
                     <th
                       key={heading}
@@ -372,20 +428,42 @@ export default function Employees() {
                     <td style={{ padding: "14px", borderBottom: "1px solid #eee" }}>
                       {employee.employee_code}
                     </td>
+
                     <td style={{ padding: "14px", borderBottom: "1px solid #eee" }}>
                       {employee.first_name} {employee.last_name}
                     </td>
+
                     <td style={{ padding: "14px", borderBottom: "1px solid #eee" }}>
                       {employee.email}
                     </td>
+
                     <td style={{ padding: "14px", borderBottom: "1px solid #eee" }}>
                       {employee.designation || "-"}
                     </td>
+
                     <td style={{ padding: "14px", borderBottom: "1px solid #eee" }}>
                       {employee.department_id ?? "-"}
                     </td>
+
                     <td style={{ padding: "14px", borderBottom: "1px solid #eee" }}>
                       {employee.employment_status}
+                    </td>
+
+                    <td style={{ padding: "14px", borderBottom: "1px solid #eee" }}>
+                      <button
+                        onClick={() => handleDeleteEmployee(employee.id)}
+                        style={{
+                          background: "#fee2e2",
+                          color: "#b42318",
+                          border: "none",
+                          borderRadius: "6px",
+                          padding: "8px 12px",
+                          cursor: "pointer",
+                          fontWeight: "600"
+                        }}
+                      >
+                        Delete
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -397,4 +475,3 @@ export default function Employees() {
     </div>
   );
 }
-

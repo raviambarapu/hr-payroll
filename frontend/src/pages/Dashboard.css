@@ -1,0 +1,763 @@
+
+/* =========================================
+   PAYFLOW NAVY BLUE DASHBOARD
+========================================= */
+
+.pf-dashboard {
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 27px 30px;
+  box-sizing: border-box;
+  color: #172b4d;
+  background: #f4f7fb;
+}
+
+/* =========================================
+   NAVY HERO HEADER
+========================================= */
+
+.pf-hero {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 25px;
+  min-height: 190px;
+  padding: 30px 34px;
+  margin-bottom: 22px;
+  overflow: hidden;
+  border-radius: 16px;
+  color: #ffffff;
+  background: linear-gradient(120deg, #101f3d 0%, #193b70 58%, #24558c 100%);
+  box-shadow: 0 12px 28px rgba(16, 31, 61, 0.16);
+}
+
+.pf-hero::after {
+  content: "";
+  position: absolute;
+  width: 290px;
+  height: 290px;
+  right: 16%;
+  top: -175px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 35px rgba(255, 255, 255, 0.025),
+    0 0 0 70px rgba(255, 255, 255, 0.02);
+  pointer-events: none;
+}
+
+.pf-hero-content,
+.pf-hero-actions {
+  position: relative;
+  z-index: 1;
+}
+
+.pf-hero-eyebrow {
+  display: block;
+  margin-bottom: 10px;
+  color: #b7c9e5;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: 1.8px;
+}
+
+.pf-hero h1 {
+  margin: 0;
+  color: #ffffff;
+  font-size: 32px;
+  font-weight: 750;
+  letter-spacing: -0.8px;
+}
+
+.pf-hero-content > p {
+  margin: 9px 0 17px;
+  color: #d2def0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.pf-hero-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #e1eafa;
+  font-size: 11px;
+  font-weight: 550;
+}
+
+.pf-hero-date svg {
+  color: #9db9e5;
+}
+
+.pf-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* =========================================
+   DATE PICKER - ONE CALENDAR ICON
+========================================= */
+
+.pf-date-picker {
+  display: inline-flex;
+  align-items: center;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.97);
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.pf-date-picker:hover {
+  border-color: #b8d1f5;
+}
+
+.pf-date-picker:focus-within {
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18);
+}
+
+.pf-date-picker input {
+  width: 155px;
+  height: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #193454;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.pf-date-picker input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.85;
+}
+
+.pf-refresh-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 9px;
+  background: #ffffff;
+  color: #193b70;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.pf-refresh-button:hover {
+  background: #eaf1fb;
+  transform: translateY(-1px);
+}
+
+.pf-refresh-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.pf-spinning {
+  animation: pf-spin 1s linear infinite;
+}
+
+@keyframes pf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* =========================================
+   ERROR MESSAGE
+========================================= */
+
+.pf-dashboard-error {
+  padding: 13px 16px;
+  margin-bottom: 18px;
+  border: 1px solid #fecaca;
+  border-radius: 9px;
+  background: #fff5f5;
+  color: #b42318;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* =========================================
+   KPI CARDS
+========================================= */
+
+.pf-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 21px;
+}
+
+.pf-kpi-card {
+  min-width: 0;
+  min-height: 145px;
+  padding: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  border-radius: 13px;
+  color: #ffffff;
+  box-shadow: 0 7px 18px rgba(20, 40, 75, 0.09);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.pf-kpi-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 24px rgba(20, 40, 75, 0.14);
+}
+
+.pf-kpi-navy {
+  background: linear-gradient(135deg, #142847, #203e6b);
+}
+
+.pf-kpi-blue {
+  background: linear-gradient(135deg, #1b467d, #2b659e);
+}
+
+.pf-kpi-slate {
+  background: linear-gradient(135deg, #263d5e, #405a7d);
+}
+
+.pf-kpi-deep {
+  background: linear-gradient(135deg, #10233f, #284e7e);
+}
+
+.pf-kpi-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 9px;
+  color: #d6e2f3;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.pf-kpi-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.pf-kpi-card > strong {
+  display: block;
+  margin-top: 15px;
+  color: #ffffff;
+  font-size: clamp(23px, 2vw, 29px);
+  font-weight: 750;
+  letter-spacing: -0.7px;
+  overflow-wrap: anywhere;
+}
+
+.pf-kpi-card > small {
+  display: block;
+  margin-top: 8px;
+  color: #c4d4e9;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+/* =========================================
+   DASHBOARD CONTENT GRID
+========================================= */
+
+.pf-dashboard-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.85fr);
+  gap: 17px;
+  margin-bottom: 17px;
+}
+
+.pf-dashboard-bottom-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.9fr);
+  gap: 17px;
+  margin-bottom: 17px;
+}
+
+/* =========================================
+   WHITE ANALYTICS PANELS
+========================================= */
+
+.pf-panel {
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid #e5ebf3;
+  border-radius: 13px;
+  background: #ffffff;
+  box-shadow: 0 5px 17px rgba(20, 40, 75, 0.035);
+}
+
+.pf-panel-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.pf-section-label {
+  display: block;
+  margin-bottom: 7px;
+  color: #6883aa;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 1.5px;
+}
+
+.pf-panel-heading h2 {
+  margin: 0;
+  color: #172e50;
+  font-size: 16px;
+  font-weight: 750;
+}
+
+.pf-panel-heading p {
+  margin: 6px 0 0;
+  color: #8290a5;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.pf-panel-tag {
+  padding: 7px 11px;
+  border: 1px solid #e1e9f4;
+  border-radius: 20px;
+  background: #f7f9fc;
+  color: #496487;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* =========================================
+   SALARY DONUT CHART
+========================================= */
+
+.pf-salary-chart-layout {
+  display: grid;
+  grid-template-columns: minmax(145px, 0.85fr) minmax(150px, 1fr);
+  align-items: center;
+  gap: 18px;
+  min-height: 215px;
+}
+
+.pf-donut-wrap {
+  position: relative;
+  width: 100%;
+  height: 215px;
+}
+
+.pf-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  pointer-events: none;
+}
+
+.pf-donut-center small {
+  color: #8492a7;
+  font-size: 10px;
+}
+
+.pf-donut-center strong {
+  margin-top: 5px;
+  color: #193b70;
+  font-size: 17px;
+  font-weight: 750;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.pf-salary-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.pf-legend-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.pf-legend-dot {
+  width: 10px;
+  height: 10px;
+  margin-top: 4px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.pf-legend-row div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pf-legend-row span {
+  color: #78879c;
+  font-size: 11px;
+}
+
+.pf-legend-row strong {
+  color: #1b3458;
+  font-size: 13px;
+}
+
+/* =========================================
+   PAYSLIP PROGRESS
+========================================= */
+
+.pf-progress-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.pf-progress-ring {
+  --progress: 0%;
+  width: 158px;
+  height: 158px;
+  margin: 9px auto 19px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(
+    #1e8b70 var(--progress),
+    #e9eef5 var(--progress)
+  );
+}
+
+.pf-progress-ring > div {
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+.pf-progress-ring strong {
+  color: #193b70;
+  font-size: 29px;
+  font-weight: 750;
+}
+
+.pf-progress-ring span {
+  margin-top: 4px;
+  color: #8492a7;
+  font-size: 10px;
+}
+
+.pf-progress-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding-top: 16px;
+  border-top: 1px solid #edf0f5;
+}
+
+.pf-progress-stats div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.pf-progress-stats strong {
+  color: #1b3458;
+  font-size: 19px;
+}
+
+.pf-progress-stats span {
+  color: #8492a7;
+  font-size: 9px;
+  text-align: center;
+}
+
+/* =========================================
+   PAYROLL TABLE
+========================================= */
+
+.pf-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.pf-dashboard-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.pf-dashboard-table thead {
+  background: #f2f6fb;
+}
+
+.pf-dashboard-table th {
+  padding: 13px 11px;
+  border-top: 1px solid #e8edf4;
+  border-bottom: 1px solid #e8edf4;
+  color: #647a99;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.6px;
+}
+
+.pf-dashboard-table td {
+  padding: 14px 11px;
+  border-bottom: 1px solid #edf1f6;
+  color: #53647c;
+  font-size: 11px;
+}
+
+.pf-dashboard-table tbody tr:hover {
+  background: #f8fafd;
+}
+
+.pf-dashboard-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.pf-table-net {
+  color: #167a5b !important;
+  font-weight: 750;
+}
+
+.pf-status {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 20px;
+  background: #eaf7f0;
+  color: #167a5b;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+/* =========================================
+   MONTHLY PAYROLL CHART
+========================================= */
+
+.pf-trend-chart {
+  width: 100%;
+  height: 235px;
+}
+
+/* =========================================
+   EMPTY STATES
+========================================= */
+
+.pf-chart-empty {
+  min-height: 215px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px;
+  text-align: center;
+  color: #8ba0bd;
+}
+
+.pf-chart-empty svg {
+  color: #6484b1;
+}
+
+.pf-chart-empty strong {
+  color: #294568;
+  font-size: 13px;
+}
+
+.pf-chart-empty span {
+  max-width: 280px;
+  color: #8b99ad;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.pf-progress-empty {
+  flex: 1;
+}
+
+.pf-trend-empty {
+  min-height: 215px;
+}
+
+.pf-inline-empty {
+  min-height: 155px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #8290a5;
+  font-size: 12px;
+}
+
+.pf-inline-empty svg {
+  color: #6484b1;
+}
+
+/* =========================================
+   FOOTER
+========================================= */
+
+.pf-dashboard-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-top: 17px;
+  padding: 16px 19px;
+  border: 1px solid #e2eaf4;
+  border-radius: 11px;
+  background: #ffffff;
+}
+
+.pf-dashboard-footer > div {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.pf-footer-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #193b70;
+  color: #ffffff;
+}
+
+.pf-dashboard-footer strong {
+  color: #1b3458;
+  font-size: 11px;
+}
+
+.pf-dashboard-footer p {
+  margin: 4px 0 0;
+  color: #8b99ad;
+  font-size: 10px;
+}
+
+.pf-dashboard-footer > span {
+  color: #8b99ad;
+  font-size: 10px;
+}
+
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 1100px) {
+  .pf-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pf-dashboard-main-grid,
+  .pf-dashboard-bottom-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 650px) {
+  .pf-dashboard {
+    padding: 17px 13px;
+  }
+
+  .pf-hero {
+    align-items: flex-start;
+    flex-direction: column;
+    padding: 23px 20px;
+  }
+
+  .pf-hero h1 {
+    font-size: 27px;
+  }
+
+  .pf-hero-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .pf-date-picker {
+    flex: 1;
+  }
+
+  .pf-date-picker input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .pf-kpi-grid {
+    gap: 10px;
+  }
+
+  .pf-kpi-card {
+    min-height: 135px;
+    padding: 15px;
+  }
+
+  .pf-kpi-card > strong {
+    font-size: 22px;
+  }
+
+  .pf-panel {
+    padding: 16px;
+  }
+
+  .pf-salary-chart-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .pf-donut-wrap {
+    max-width: 240px;
+    margin: 0 auto;
+  }
+
+  .pf-salary-legend {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .pf-dashboard-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 390px) {
+  .pf-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pf-progress-stats strong {
+    font-size: 15px;
+  }
+}
+

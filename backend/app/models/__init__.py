@@ -1,11 +1,13 @@
 
-from app.models.department import Department
 from app.models.employee import Employee
+from app.models.department import Department
 from app.models.attendance import Attendance
 from app.models.leave import LeaveType, LeaveRequest
-from app.models.salary import SalaryStructure
+from app.models.holiday import Holiday
 from app.models.payroll import Payroll
 from app.models.payslip import Payslip
-from app.models.holiday import Holiday
-from app.models.company_setting import CompanySetting
+from app.models.salary import SalaryStructure
+from app.models.company_setting import CompanySettings
+from app.models.user import User
+
 

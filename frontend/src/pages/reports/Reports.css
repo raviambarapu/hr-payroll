@@ -1,0 +1,254 @@
+
+.reports-page {
+  padding: 32px;
+  min-height: 100vh;
+  color: #17233b;
+}
+
+.reports-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  gap: 20px;
+}
+
+.reports-header h1 {
+  font-size: 30px;
+  margin: 10px 0;
+}
+
+.reports-header p,
+.report-panel-heading p {
+  color: #77849b;
+  font-size: 14px;
+}
+
+.reports-header .eyebrow {
+  color: #8190a8;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.refresh-btn,
+.export-btn {
+  background: #315cf5;
+  color: white;
+  border: none;
+  padding: 12px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.report-date {
+  color: #77849b;
+  margin-bottom: 20px;
+  font-size: 13px;
+}
+
+.report-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.report-stat-card,
+.report-panel {
+  background: white;
+  padding: 23px;
+  border: 1px solid #e9edf4;
+  border-radius: 13px;
+  margin-bottom: 22px;
+}
+
+.report-stat-card span,
+.report-stat-card small {
+  color: #77849b;
+  font-size: 13px;
+}
+
+.report-stat-card h2 {
+  font-size: 30px;
+  margin: 12px 0;
+}
+
+.report-panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.report-panel-heading h2 {
+  font-size: 19px;
+}
+
+.department-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.department-info {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+
+.department-bar {
+  height: 9px;
+  background: #edf1f7;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.department-bar div {
+  height: 100%;
+  background: #4268f5;
+  border-radius: 10px;
+}
+
+.attendance-summary,
+.leave-summary,
+.payroll-summary-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 15px;
+}
+
+.attendance-summary div,
+.leave-summary div,
+.payroll-summary-cards div {
+  background: #f6f8fc;
+  padding: 18px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.attendance-summary span,
+.leave-summary span,
+.payroll-summary-cards span {
+  color: #77849b;
+  font-size: 13px;
+}
+
+.attendance-summary strong,
+.leave-summary strong,
+.payroll-summary-cards strong {
+  font-size: 22px;
+}
+
+.payroll-summary-cards {
+  grid-template-columns: repeat(3, 1fr);
+  margin-bottom: 22px;
+}
+
+.report-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 650px;
+}
+
+.report-table th {
+  background: #f4f6fa;
+  color: #718097;
+  font-size: 12px;
+  text-align: left;
+  padding: 15px;
+}
+
+.report-table td {
+  padding: 15px;
+  border-bottom: 1px solid #edf0f5;
+  font-size: 13px;
+}
+
+.report-status {
+  background: #e9f8ef;
+  color: #16834a;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+}
+
+.net-amount {
+  color: #15965b;
+  font-weight: 700;
+}
+
+.report-count {
+  background: #edf2ff;
+  color: #315cf5;
+  padding: 8px 12px;
+  border-radius: 20px;
+}
+
+.report-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.report-actions select {
+  padding: 10px;
+  border: 1px solid #dce3ee;
+  border-radius: 8px;
+}
+
+.report-empty {
+  text-align: center;
+  color: #8793a6;
+  padding: 30px !important;
+}
+
+.report-error {
+  background: #fff0f0;
+  color: #bd3030;
+  padding: 13px;
+  border-radius: 8px;
+  margin-bottom: 18px;
+}
+
+.report-message {
+  padding: 40px;
+}
+
+@media (max-width: 1000px) {
+  .report-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 650px) {
+  .reports-page {
+    padding: 16px;
+  }
+
+  .reports-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .report-stats,
+  .attendance-summary,
+  .leave-summary,
+  .payroll-summary-cards {
+    grid-template-columns: 1fr;
+  }
+
+  .report-panel-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
