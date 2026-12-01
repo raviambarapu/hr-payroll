@@ -1,3 +1,4 @@
+
 # Environment variables
 .env
 .env.*
@@ -5,13 +6,16 @@
 
 # Python
 __pycache__/
-*.pyc
+*.py[cod]
 venv/
 .venv/
 
 # React / Node
 node_modules/
 dist/
+
+# Generated payslips
+backend/generated_payslips/
 
 # IDE
 .vscode/
