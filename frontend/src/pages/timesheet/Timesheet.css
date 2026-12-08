@@ -1,0 +1,780 @@
+
+/* Main page */
+.timesheet-page {
+  width: 100%;
+  min-height: 100vh;
+  padding: 28px 24px;
+  background: #f6f7fc;
+  color: #151b31;
+  font-family: Arial, Helvetica, sans-serif;
+  box-sizing: border-box;
+}
+
+.timesheet-page * {
+  box-sizing: border-box;
+}
+
+.timesheet-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 25px;
+}
+
+.timesheet-heading h1 {
+  margin: 0 0 7px;
+  font-size: 27px;
+  font-weight: 750;
+  color: #151b31;
+}
+
+.timesheet-heading p {
+  margin: 0;
+  font-size: 15px;
+  color: #58617b;
+}
+
+.timesheet-add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 0 23px;
+  border: none;
+  border-radius: 10px;
+  background: #5124bd;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.2s;
+  white-space: nowrap;
+}
+
+.timesheet-add-btn:hover {
+  background: #401b9d;
+}
+
+/* Summary cards */
+.timesheet-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  margin-bottom: 22px;
+  padding: 10px;
+  background: #fff;
+  border-radius: 12px;
+}
+
+.timesheet-summary-card {
+  min-height: 92px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 17px;
+  border-radius: 13px;
+}
+
+.timesheet-summary-card.purple {
+  background: #f3edff;
+}
+
+.timesheet-summary-card.blue {
+  background: #e7f3ff;
+}
+
+.timesheet-summary-card.orange {
+  background: #fff6e4;
+}
+
+.timesheet-summary-card.green {
+  background: #e9faef;
+}
+
+.timesheet-summary-icon {
+  width: 55px;
+  height: 55px;
+  min-width: 55px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.timesheet-summary-icon svg {
+  width: 29px;
+  height: 29px;
+  stroke-width: 2.5;
+}
+
+.purple .timesheet-summary-icon {
+  background: #e8d9ff;
+  color: #6735d4;
+}
+
+.blue .timesheet-summary-icon {
+  background: #d4eaff;
+  color: #0875db;
+}
+
+.orange .timesheet-summary-icon {
+  background: #ffedc5;
+  color: #d89500;
+}
+
+.green .timesheet-summary-icon {
+  background: #d5f5df;
+  color: #19a957;
+}
+
+.timesheet-summary-card p {
+  margin: 0 0 5px;
+  color: #20263a;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.timesheet-summary-card h2 {
+  margin: 0;
+  color: #151b31;
+  font-size: 29px;
+  font-weight: 750;
+}
+
+/* Filters */
+.timesheet-filter-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.15fr 1fr auto auto;
+  align-items: end;
+  gap: 15px;
+  padding: 17px 19px;
+  margin-bottom: 22px;
+  background: #fff;
+  border: 1px solid #e7e9f2;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(25, 35, 70, 0.035);
+}
+
+.timesheet-filter-field {
+  min-width: 0;
+}
+
+.timesheet-filter-field label {
+  display: block;
+  margin-bottom: 7px;
+  color: #39435f;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.timesheet-filter-field select,
+.timesheet-date-range {
+  width: 100%;
+  height: 39px;
+  border: 1px solid #d7dbea;
+  border-radius: 8px;
+  background: #fff;
+  color: #182039;
+  font-size: 13px;
+}
+
+.timesheet-filter-field select {
+  padding: 0 11px;
+  outline: none;
+}
+
+.timesheet-date-range {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+}
+
+.timesheet-date-range svg {
+  flex-shrink: 0;
+  color: #47516b;
+}
+
+.timesheet-date-range input {
+  width: 50%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  color: #182039;
+  font-family: inherit;
+  font-size: 11px;
+}
+
+.timesheet-date-range span {
+  color: #8a91a3;
+  font-size: 11px;
+}
+
+.timesheet-search-btn,
+.timesheet-reset-btn {
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.timesheet-search-btn {
+  border: 1px solid #5124bd;
+  background: #5124bd;
+  color: #fff;
+}
+
+.timesheet-search-btn:hover {
+  background: #401b9d;
+}
+
+.timesheet-reset-btn {
+  border: 1px solid #cdd2e1;
+  background: #fff;
+  color: #26314c;
+}
+
+.timesheet-reset-btn:hover {
+  background: #f4f3fa;
+}
+
+/* Main table card */
+.timesheet-table-card {
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #e7e9f2;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(25, 35, 70, 0.035);
+}
+
+.timesheet-tabs {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  min-height: 55px;
+  padding: 0 19px;
+  border-bottom: 1px solid #e5e7f0;
+}
+
+.timesheet-tabs button {
+  height: 55px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 12px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #303a55;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.timesheet-tabs button.active {
+  border-bottom-color: #5425c1;
+  color: #5124bd;
+}
+
+.timesheet-table-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 20px 19px 15px;
+}
+
+.timesheet-table-heading h2,
+.timesheet-weekly-view h2 {
+  margin: 0;
+  color: #151b31;
+  font-size: 20px;
+  font-weight: 750;
+}
+
+.timesheet-table-search {
+  height: 37px;
+  width: 220px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  border: 1px solid #e0e3ec;
+  border-radius: 8px;
+  color: #8991a4;
+}
+
+.timesheet-table-search input {
+  width: 100%;
+  border: none;
+  outline: none;
+  font-size: 12px;
+  color: #20263a;
+}
+
+.timesheet-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  padding: 0 19px;
+}
+
+.timesheet-table {
+  width: 100%;
+  min-width: 1050px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.timesheet-table thead {
+  background: #eee8ff;
+}
+
+.timesheet-table th {
+  height: 38px;
+  padding: 0 9px;
+  color: #282044;
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.timesheet-table td {
+  height: 47px;
+  padding: 8px 9px;
+  border-bottom: 1px solid #edf0f5;
+  color: #20283d;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.timesheet-table tbody tr:hover {
+  background: #faf9ff;
+}
+
+.timesheet-employee-name {
+  font-weight: 650;
+}
+
+/* Status badges */
+.timesheet-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 68px;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.timesheet-status.approved {
+  background: #dcfce8;
+  color: #16834a;
+}
+
+.timesheet-status.pending {
+  background: #fff2d2;
+  color: #b77700;
+}
+
+.timesheet-status.submitted {
+  background: #eee5ff;
+  color: #5931c6;
+}
+
+.timesheet-status.rejected {
+  background: #ffe1e5;
+  color: #d3263a;
+}
+
+/* Action buttons */
+.timesheet-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.timesheet-actions button {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e2e5ed;
+  border-radius: 7px;
+  background: #fff;
+  color: #26314b;
+  cursor: pointer;
+}
+
+.timesheet-actions button:hover {
+  border-color: #b9a4ef;
+  background: #f5f0ff;
+  color: #5124bd;
+}
+
+.timesheet-actions button:nth-child(2):hover {
+  border-color: #f5b6bd;
+  background: #fff1f2;
+  color: #e02d43;
+}
+
+/* Empty state */
+.timesheet-empty {
+  height: 130px !important;
+  text-align: center;
+  color: #858da1 !important;
+  font-size: 13px !important;
+}
+
+.timesheet-error {
+  margin: 10px 19px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #fff1f2;
+  color: #c6283d;
+  font-size: 13px;
+}
+
+/* Pagination */
+.timesheet-pagination {
+  min-height: 65px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 10px 19px;
+  color: #27314a;
+  font-size: 12px;
+}
+
+.timesheet-page-buttons {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.timesheet-page-buttons button,
+.timesheet-current-page {
+  width: 33px;
+  height: 33px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e2e5ed;
+  border-radius: 7px;
+  background: #fff;
+  color: #26314b;
+}
+
+.timesheet-page-buttons button {
+  cursor: pointer;
+}
+
+.timesheet-page-buttons button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.timesheet-current-page {
+  border-color: #5124bd;
+  background: #5124bd;
+  color: #fff;
+  font-weight: 700;
+}
+
+/* Weekly view */
+.timesheet-weekly-view {
+  padding: 25px 20px 30px;
+}
+
+.timesheet-weekly-view p {
+  margin: 8px 0 20px;
+  color: #737d94;
+  font-size: 13px;
+}
+
+.timesheet-week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.timesheet-day-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 17px 12px;
+  border: 1px solid #e6e2f2;
+  border-radius: 10px;
+  background: #faf9ff;
+}
+
+.timesheet-day-card span {
+  color: #626b80;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.timesheet-day-card strong {
+  color: #5124bd;
+  font-size: 18px;
+}
+
+.timesheet-day-card small {
+  color: #9299aa;
+  font-size: 10px;
+}
+
+/* Modal */
+.timesheet-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 20px;
+  background: rgba(15, 22, 43, 0.55);
+}
+
+.timesheet-modal {
+  width: 100%;
+  max-width: 540px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 25px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.2);
+}
+
+.timesheet-modal-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.timesheet-modal-heading h2 {
+  margin: 0 0 6px;
+  color: #182039;
+  font-size: 21px;
+}
+
+.timesheet-modal-heading p {
+  margin: 0;
+  color: #7c8497;
+  font-size: 12px;
+}
+
+.timesheet-modal-heading button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: #626b80;
+  cursor: pointer;
+}
+
+.timesheet-modal > label {
+  display: block;
+  margin: 14px 0 7px;
+  color: #303a55;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.timesheet-modal > input,
+.timesheet-modal > select,
+.timesheet-modal > textarea,
+.timesheet-form-row input {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 11px;
+  border: 1px solid #dce0ea;
+  border-radius: 7px;
+  background: #fff;
+  color: #20283d;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.timesheet-modal input:focus,
+.timesheet-modal select:focus,
+.timesheet-modal textarea:focus {
+  border-color: #7752d5;
+}
+
+.timesheet-modal input[readonly] {
+  background: #f6f7fb;
+}
+
+.timesheet-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.timesheet-form-row label {
+  display: block;
+  margin-bottom: 7px;
+  color: #303a55;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.timesheet-calculation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 17px;
+  padding: 14px;
+  border-radius: 8px;
+  background: #f1ebff;
+  color: #49318d;
+  font-size: 13px;
+}
+
+.timesheet-calculation strong {
+  font-size: 18px;
+}
+
+.timesheet-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.timesheet-cancel-btn,
+.timesheet-approve-btn,
+.timesheet-reject-btn {
+  min-height: 40px;
+  padding: 0 17px;
+  border: none;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.timesheet-cancel-btn {
+  border: 1px solid #d9dce6;
+  background: #fff;
+  color: #39435b;
+}
+
+.timesheet-approve-btn {
+  background: #159653;
+  color: #fff;
+}
+
+.timesheet-reject-btn {
+  background: #e33b4f;
+  color: #fff;
+}
+
+.timesheet-detail-list {
+  display: grid;
+  gap: 13px;
+}
+
+.timesheet-detail-list p {
+  margin: 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #edf0f5;
+  color: #4b556d;
+  font-size: 13px;
+}
+
+.timesheet-detail-list strong {
+  color: #20283d;
+}
+
+/* Responsive */
+@media (max-width: 1200px) {
+  .timesheet-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .timesheet-filter-card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .timesheet-week-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .timesheet-page {
+    padding: 18px 12px;
+  }
+
+  .timesheet-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .timesheet-heading h1 {
+    font-size: 22px;
+  }
+
+  .timesheet-summary-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .timesheet-filter-card {
+    grid-template-columns: 1fr;
+  }
+
+  .timesheet-table-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .timesheet-table-search {
+    width: 100%;
+  }
+
+  .timesheet-pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .timesheet-week-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .timesheet-tabs {
+    gap: 8px;
+    padding: 0 8px;
+  }
+
+  .timesheet-tabs button {
+    gap: 5px;
+    padding: 0 7px;
+    font-size: 12px;
+  }
+
+  .timesheet-form-row {
+    grid-template-columns: 1fr;
+  }
+}

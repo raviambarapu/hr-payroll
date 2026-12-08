@@ -1,174 +1,987 @@
 
 /* =========================================
-   PAYFLOW NAVY BLUE DASHBOARD
+   PAYFLOW HR & PAYROLL - PREMIUM DASHBOARD
+   Compact enterprise dashboard layout
 ========================================= */
 
-.pf-dashboard {
+.pf-dashboard-new {
   width: 100%;
-  max-width: 1600px;
-  margin: 0 auto;
-  padding: 27px 30px;
+  max-width: none;
+  min-height: 100%;
+  background: #f5f5fc;
+  color: #14213d;
+  font-family: inherit;
+  font-size: 13px;
+  padding: 0;
   box-sizing: border-box;
-  color: #172b4d;
-  background: #f4f7fb;
+  overflow-x: hidden;
+}
+
+.pf-dashboard-new * {
+  box-sizing: border-box;
 }
 
 /* =========================================
-   NAVY HERO HEADER
+   DASHBOARD HEADING
 ========================================= */
 
-.pf-hero {
-  position: relative;
+.pf-dashboard-topbar {
+  width: 100%;
+  min-height: 54px;
+  padding: 7px 18px;
+  background: #ffffff;
+  border-bottom: 1px solid #edf0f6;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 25px;
-  min-height: 190px;
-  padding: 30px 34px;
-  margin-bottom: 22px;
-  overflow: hidden;
-  border-radius: 16px;
-  color: #ffffff;
-  background: linear-gradient(120deg, #101f3d 0%, #193b70 58%, #24558c 100%);
-  box-shadow: 0 12px 28px rgba(16, 31, 61, 0.16);
+  gap: 12px;
 }
 
-.pf-hero::after {
-  content: "";
-  position: absolute;
-  width: 290px;
-  height: 290px;
-  right: 16%;
-  top: -175px;
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  border-radius: 50%;
-  box-shadow:
-    0 0 0 35px rgba(255, 255, 255, 0.025),
-    0 0 0 70px rgba(255, 255, 255, 0.02);
-  pointer-events: none;
-}
-
-.pf-hero-content,
-.pf-hero-actions {
-  position: relative;
-  z-index: 1;
-}
-
-.pf-hero-eyebrow {
+.pf-dashboard-topbar > div:first-child > span {
   display: block;
-  margin-bottom: 10px;
-  color: #b7c9e5;
-  font-size: 10px;
-  font-weight: 750;
-  letter-spacing: 1.8px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+  color: #8791a5;
+  margin-bottom: 2px;
 }
 
-.pf-hero h1 {
+.pf-dashboard-topbar h1 {
+  font-size: 19px;
+  line-height: 1.2;
   margin: 0;
-  color: #ffffff;
-  font-size: 32px;
   font-weight: 750;
-  letter-spacing: -0.8px;
+  color: #17243c;
 }
 
-.pf-hero-content > p {
-  margin: 9px 0 17px;
-  color: #d2def0;
-  font-size: 13px;
-  line-height: 1.6;
-}
+/* =========================================
+   MAIN CONTENT
+========================================= */
 
-.pf-hero-date {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: #e1eafa;
-  font-size: 11px;
-  font-weight: 550;
-}
+.pf-dashboard-content {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 12px 14px 16px;
 
-.pf-hero-date svg {
-  color: #9db9e5;
-}
-
-.pf-hero-actions {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 10px;
 }
 
 /* =========================================
-   DATE PICKER - ONE CALENDAR ICON
+   WELCOME BANNER
 ========================================= */
 
-.pf-date-picker {
-  display: inline-flex;
+.pf-welcome-banner {
+  position: relative;
+  min-height: 76px;
+  border-radius: 13px;
+  padding: 13px 20px;
+
+  overflow: hidden;
+
+  display: flex;
   align-items: center;
-  height: 42px;
-  padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  justify-content: space-between;
+  gap: 16px;
+
+  color: #ffffff;
+
+  background:
+    radial-gradient(
+      circle at 85% 10%,
+      rgba(177, 139, 255, .35),
+      transparent 23%
+    ),
+    linear-gradient(
+      105deg,
+      #32108f 0%,
+      #5123c9 54%,
+      #6635e8 100%
+    );
+
+  box-shadow: 0 4px 12px rgba(75, 39, 170, .12);
+}
+
+.pf-welcome-banner::after {
+  content: "";
+  position: absolute;
+  width: 250px;
+  height: 250px;
+  right: 65px;
+  top: -165px;
+
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 50%;
+
+  box-shadow:
+    0 0 0 25px rgba(255, 255, 255, .035),
+    0 0 0 50px rgba(255, 255, 255, .025);
+
+  pointer-events: none;
+}
+
+.pf-welcome-banner > div:first-child {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+}
+
+.pf-welcome-banner h2 {
+  font-size: 20px;
+  line-height: 1.25;
+  margin: 0 0 4px;
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.pf-welcome-banner p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, .92);
+}
+
+.pf-welcome-date {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  padding: 9px 13px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.97);
-  cursor: pointer;
-  transition: border-color 0.2s, box-shadow 0.2s;
+
+  background: #ffffff;
+  color: #1c2942;
+
+  font-size: 11px;
+  font-weight: 750;
+  white-space: nowrap;
 }
 
-.pf-date-picker:hover {
-  border-color: #b8d1f5;
+.pf-welcome-art {
+  position: absolute;
+  right: 30px;
+  top: 5px;
+  width: 130px;
+  height: 75px;
+
+  color: rgba(255, 255, 255, .35);
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+
+  pointer-events: none;
 }
 
-.pf-date-picker:focus-within {
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.18);
+.pf-welcome-art svg:last-child {
+  position: absolute;
+  bottom: 3px;
+  right: 2px;
+
+  padding: 5px;
+  width: 35px;
+  height: 35px;
+
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .2);
 }
 
-.pf-date-picker input {
-  width: 155px;
-  height: 100%;
-  padding: 0;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: #193454;
-  font-family: inherit;
+/* =========================================
+   ERROR MESSAGE
+========================================= */
+
+.pf-dashboard-error {
+  padding: 9px 12px;
+
+  border: 1px solid #fecaca;
+  border-radius: 9px;
+
+  background: #fff1f2;
+  color: #b91c1c;
+
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
   font-size: 12px;
-  font-weight: 650;
+}
+
+/* =========================================
+   FIRST KPI ROW
+========================================= */
+
+.pf-dashboard-kpis {
+  width: 100%;
+
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 9px;
+
+  padding: 6px;
+
+  border-radius: 13px;
+  background: #ffffff;
+
+  box-shadow: 0 3px 12px rgba(39, 48, 88, .045);
+}
+
+.pf-new-metric {
+  min-width: 0;
+  min-height: 68px;
+
+  padding: 8px 10px;
+
+  border-radius: 10px;
+
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  transition: transform .18s ease;
+}
+
+.pf-new-metric:hover {
+  transform: translateY(-2px);
+}
+
+.pf-new-metric-icon {
+  width: 41px;
+  height: 41px;
+  flex: 0 0 41px;
+
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .85);
+
+  display: grid;
+  place-items: center;
+}
+
+.pf-new-metric-copy {
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pf-new-metric-copy span {
+  font-size: 10px;
+  line-height: 1.2;
+  font-weight: 750;
+  color: #18253e;
+
+  white-space: normal;
+}
+
+.pf-new-metric-copy strong {
+  font-size: 23px;
+  line-height: 1.05;
+  font-weight: 800;
+  color: #111e37;
+}
+
+.pf-new-metric-copy small {
+  font-size: 9px;
+  color: #65718a;
+}
+
+.pf-new-metric.purple {
+  background: #eee4ff;
+  color: #7138e8;
+}
+
+.pf-new-metric.blue {
+  background: #e1efff;
+  color: #2684e9;
+}
+
+.pf-new-metric.green {
+  background: #d9faec;
+  color: #08a86b;
+}
+
+.pf-new-metric.yellow {
+  background: #fff4d9;
+  color: #e99a00;
+}
+
+.pf-new-metric.pink {
+  background: #ffe2ef;
+  color: #e83c86;
+}
+
+.pf-new-metric.violet {
+  background: #eee5ff;
+  color: #813df1;
+}
+
+/* =========================================
+   MODULE STATISTICS
+========================================= */
+
+.pf-dashboard-module-stats {
+  width: 100%;
+
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
+
+  padding: 6px;
+
+  background: #ffffff;
+  border-radius: 13px;
+
+  box-shadow: 0 3px 12px rgba(39, 48, 88, .045);
+}
+
+.pf-module-stat {
+  min-width: 0;
+  min-height: 73px;
+
+  border: 0;
+  border-radius: 9px;
+  padding: 8px 7px;
+
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  text-align: left;
+  cursor: pointer;
+
+  transition:
+    transform .18s ease,
+    box-shadow .18s ease;
+}
+
+.pf-module-stat:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 12px rgba(40, 50, 90, .09);
+}
+
+.pf-module-stat-icon {
+  width: 35px;
+  height: 35px;
+  flex: 0 0 35px;
+
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .85);
+
+  display: grid;
+  place-items: center;
+}
+
+.pf-module-stat-copy {
+  min-width: 0;
+
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pf-module-stat-copy strong {
+  color: #1a2740;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.pf-module-stat-copy b {
+  color: #15233d;
+  font-size: 18px;
+  line-height: 1.1;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.pf-module-stat-copy small {
+  color: #66728a;
+  font-size: 9px;
+  white-space: normal;
+}
+
+.pf-module-stat.purple {
+  background: #f0e7ff;
+  color: #7138e8;
+}
+
+.pf-module-stat.blue {
+  background: #e4f1ff;
+  color: #2587ed;
+}
+
+.pf-module-stat.yellow {
+  background: #fff5dc;
+  color: #e99b00;
+}
+
+.pf-module-stat.green {
+  background: #e0fbed;
+  color: #08a86b;
+}
+
+.pf-module-stat.pink {
+  background: #ffe6f1;
+  color: #e83c86;
+}
+
+.pf-module-stat.violet {
+  background: #eee6ff;
+  color: #813df1;
+}
+
+.pf-module-stat.teal {
+  background: #e0fbfa;
+  color: #0aa99a;
+}
+
+/* =========================================
+   CHARTS GRID
+========================================= */
+
+.pf-dashboard-charts {
+  width: 100%;
+
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.12fr)
+    minmax(0, 1fr)
+    minmax(0, 1fr);
+
+  gap: 10px;
+  align-items: stretch;
+}
+
+.pf-dashboard-panel {
+  min-width: 0;
+  min-height: 0;
+
+  padding: 12px 13px;
+
+  border: 1px solid #edf0f7;
+  border-radius: 13px;
+
+  background: #ffffff;
+
+  box-shadow: 0 4px 12px rgba(34, 43, 79, .055);
+}
+
+.pf-dashboard-panel h3 {
+  margin: 0;
+
+  color: #15223b;
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 800;
+}
+
+.pf-panel-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.pf-chart-pill {
+  flex-shrink: 0;
+
+  padding: 5px 9px;
+  border-radius: 20px;
+
+  color: #6330d4;
+  background: #f0e8ff;
+
+  font-size: 9px;
+  font-weight: 800;
+}
+
+/* =========================================
+   DEPARTMENT DISTRIBUTION
+   FIXED LEGEND OVERFLOW
+========================================= */
+
+.pf-department-panel {
+  min-width: 0;
+}
+
+.pf-department-chart {
+  width: 100%;
+  min-width: 0;
+  height: 190px;
+
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  margin-top: 7px;
+}
+
+.pf-department-donut {
+  position: relative;
+
+  width: 43%;
+  height: 175px;
+
+  min-width: 0;
+  flex: 0 0 43%;
+}
+
+.pf-donut-label {
+  position: absolute;
+  inset: 0;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+
+  pointer-events: none;
+}
+
+.pf-donut-label strong {
+  font-size: 23px;
+  font-weight: 850;
+  color: #17243d;
+}
+
+.pf-donut-label span {
+  font-size: 10px;
+  font-weight: 700;
+  color: #526079;
+}
+
+/* Legend uses two columns on desktop so all
+   department entries fit inside the card. */
+
+.pf-department-legend {
+  min-width: 0;
+  flex: 1;
+
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: center;
+
+  column-gap: 9px;
+  row-gap: 4px;
+
+  overflow: hidden;
+}
+
+.pf-department-legend > div {
+  min-width: 0;
+
+  display: grid;
+  grid-template-columns: 7px minmax(0, 1fr) auto;
+
+  align-items: center;
+  gap: 4px;
+
+  padding-bottom: 3px;
+
+  border-bottom: 1px solid #f0f1f6;
+}
+
+.pf-department-legend i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.pf-department-legend span {
+  min-width: 0;
+
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  font-size: 9px;
+  color: #34415a;
+}
+
+.pf-department-legend b {
+  font-size: 9px;
+  color: #1b2943;
+}
+
+/* =========================================
+   ATTENDANCE AND PAYROLL CHARTS
+========================================= */
+
+.pf-line-chart {
+  width: 100%;
+  height: 180px;
+  margin-top: 9px;
+}
+
+/* =========================================
+   BOTTOM PANELS
+========================================= */
+
+.pf-dashboard-bottom {
+  width: 100%;
+
+  display: grid;
+
+  grid-template-columns:
+    minmax(0, 1.1fr)
+    minmax(0, 1.05fr)
+    minmax(0, 1.35fr);
+
+  gap: 10px;
+  align-items: stretch;
+}
+
+.pf-dashboard-bottom .pf-dashboard-panel {
+  min-width: 0;
+  min-height: 215px;
+}
+
+.pf-panel-title-row > button {
+  border: 0;
+  background: transparent;
+
+  color: #5e2bd0;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 800;
+
+  display: flex;
+  align-items: center;
+  gap: 5px;
+
   cursor: pointer;
 }
 
-.pf-date-picker input::-webkit-calendar-picker-indicator {
-  cursor: pointer;
-  opacity: 0.85;
+.pf-panel-title-row > button:hover {
+  color: #8b5cf6;
 }
 
-.pf-refresh-button {
-  display: inline-flex;
+/* =========================================
+   RECENT ACTIVITIES
+========================================= */
+
+.pf-activity-row {
+  min-width: 0;
+
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  padding: 8px 0;
+
+  border-bottom: 1px solid #edf0f6;
+}
+
+.pf-activity-row:last-child {
+  border-bottom: 0;
+}
+
+.pf-activity-icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+
+  border-radius: 11px;
+
+  display: grid;
+  place-items: center;
+}
+
+.pf-activity-icon.tone-0 {
+  color: #7138e8;
+  background: #f0e8ff;
+}
+
+.pf-activity-icon.tone-1 {
+  color: #e99b00;
+  background: #fff5dc;
+}
+
+.pf-activity-icon.tone-2 {
+  color: #08a86b;
+  background: #e0fbed;
+}
+
+.pf-activity-icon.tone-3 {
+  color: #e83c86;
+  background: #ffe6f1;
+}
+
+.pf-activity-row > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.pf-activity-row strong {
+  display: block;
+
+  font-size: 10px;
+  color: #1d2941;
+  font-weight: 800;
+}
+
+.pf-activity-row p {
+  margin: 3px 0 0;
+
+  color: #64718a;
+  font-size: 9px;
+  line-height: 1.35;
+}
+
+.pf-activity-row > small {
+  flex-shrink: 0;
+
+  color: #7b8598;
+  font-size: 9px;
+}
+
+/* =========================================
+   PENDING ACTIONS
+========================================= */
+
+.pf-pending-row {
+  width: 100%;
+  min-height: 43px;
+
+  padding: 5px 0;
+
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  border: 0;
+  border-bottom: 1px solid #edf0f6;
+
+  background: transparent;
+  text-align: left;
+
+  cursor: pointer;
+
+  transition: background .15s ease;
+}
+
+.pf-pending-row:hover {
+  background: #faf9ff;
+}
+
+.pf-pending-row:last-child {
+  border-bottom: 0;
+}
+
+.pf-pending-icon {
+  width: 33px;
+  height: 33px;
+  flex: 0 0 33px;
+
+  border-radius: 10px;
+
+  display: grid;
+  place-items: center;
+}
+
+.pf-pending-icon.purple {
+  background: #f0e8ff;
+  color: #7138e8;
+}
+
+.pf-pending-icon.blue {
+  background: #e4f1ff;
+  color: #2587ed;
+}
+
+.pf-pending-icon.yellow {
+  background: #fff5dc;
+  color: #e99b00;
+}
+
+.pf-pending-icon.pink {
+  background: #ffe6f1;
+  color: #e83c86;
+}
+
+.pf-pending-row strong {
+  flex: 1;
+  min-width: 0;
+
+  font-size: 10px;
+  line-height: 1.3;
+  font-weight: 750;
+
+  color: #27344d;
+}
+
+.pf-pending-row > svg {
+  flex-shrink: 0;
+  color: #69758a;
+}
+
+/* =========================================
+   QUICK ACCESS
+========================================= */
+
+.pf-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.pf-quick-link {
+  min-width: 0;
+  min-height: 68px;
+
+  padding: 7px 3px;
+
+  border: 0;
+  border-radius: 10px;
+
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: 42px;
-  padding: 0 14px;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-  border-radius: 9px;
-  background: #ffffff;
-  color: #193b70;
-  font-size: 11px;
-  font-weight: 700;
+  gap: 6px;
+
   cursor: pointer;
-  transition: background 0.2s, transform 0.2s;
+
+  transition:
+    transform .18s ease,
+    box-shadow .18s ease;
 }
 
-.pf-refresh-button:hover {
-  background: #eaf1fb;
-  transform: translateY(-1px);
+.pf-quick-link:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 10px rgba(40, 50, 90, .1);
 }
 
-.pf-refresh-button:disabled {
-  opacity: 0.65;
-  cursor: not-allowed;
-  transform: none;
+.pf-quick-link span {
+  color: #1d2b45;
+  font-size: 9px;
+  font-weight: 750;
+  white-space: nowrap;
 }
 
-.pf-spinning {
+.pf-quick-link.purple {
+  background: #f1eaff;
+  color: #7138e8;
+}
+
+.pf-quick-link.pink {
+  background: #ffe8f2;
+  color: #e83c86;
+}
+
+.pf-quick-link.blue {
+  background: #e7f2ff;
+  color: #2587ed;
+}
+
+.pf-quick-link.green {
+  background: #e4fbed;
+  color: #08a86b;
+}
+
+.pf-quick-link.violet {
+  background: #f0eaff;
+  color: #813df1;
+}
+
+.pf-quick-link.yellow {
+  background: #fff5df;
+  color: #e99b00;
+}
+
+.pf-quick-link.teal {
+  background: #e2fbf9;
+  color: #0aa99a;
+}
+
+/* =========================================
+   EMPTY STATES
+========================================= */
+
+.pf-dashboard-empty {
+  min-height: 120px;
+
+  display: grid;
+  place-items: center;
+
+  color: #8792a5;
+  font-size: 11px;
+}
+
+/* =========================================
+   DASHBOARD FOOTER
+========================================= */
+
+.pf-dashboard-footer {
+  min-height: 45px;
+
+  padding: 8px 13px;
+
+  border: 1px solid #edf0f7;
+  border-radius: 10px;
+
+  background: #ffffff;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pf-dashboard-footer > span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pf-dashboard-footer strong {
+  font-size: 10px;
+  color: #24314a;
+}
+
+.pf-dashboard-footer small {
+  font-size: 9px;
+  color: #8792a5;
+}
+
+.pf-dashboard-footer button {
+  border: 1px solid #e5e7ef;
+  border-radius: 8px;
+
+  background: #ffffff;
+  color: #4e2bb5;
+
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 750;
+
+  padding: 7px 10px;
+
+  display: flex;
+  align-items: center;
+  gap: 7px;
+
+  cursor: pointer;
+}
+
+.pf-dashboard-footer button:hover {
+  background: #f6f2ff;
+}
+
+/* =========================================
+   REFRESH ANIMATION
+========================================= */
+
+.pf-refresh-spin {
   animation: pf-spin 1s linear infinite;
 }
 
@@ -179,585 +992,316 @@
 }
 
 /* =========================================
-   ERROR MESSAGE
+   LARGE DESKTOP
 ========================================= */
 
-.pf-dashboard-error {
-  padding: 13px 16px;
-  margin-bottom: 18px;
-  border: 1px solid #fecaca;
-  border-radius: 9px;
-  background: #fff5f5;
-  color: #b42318;
-  font-size: 12px;
-  line-height: 1.5;
+@media (min-width: 1600px) {
+  .pf-dashboard-content {
+    padding-left: 20px;
+    padding-right: 20px;
+    gap: 12px;
+  }
+
+  .pf-welcome-banner {
+    min-height: 82px;
+  }
+
+  .pf-dashboard-kpis {
+    gap: 11px;
+  }
+
+  .pf-new-metric {
+    min-height: 73px;
+  }
+
+  .pf-module-stat {
+    min-height: 78px;
+  }
+
+  .pf-dashboard-panel {
+    padding: 14px 15px;
+  }
+
+  .pf-department-chart {
+    height: 195px;
+  }
+
+  .pf-line-chart {
+    height: 185px;
+  }
 }
 
 /* =========================================
-   KPI CARDS
+   LAPTOP AND MEDIUM DESKTOP
 ========================================= */
 
-.pf-kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-  margin-bottom: 21px;
-}
-
-.pf-kpi-card {
-  min-width: 0;
-  min-height: 145px;
-  padding: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  border-radius: 13px;
-  color: #ffffff;
-  box-shadow: 0 7px 18px rgba(20, 40, 75, 0.09);
-  transition: transform 0.2s, box-shadow 0.2s;
-}
-
-.pf-kpi-card:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 24px rgba(20, 40, 75, 0.14);
-}
-
-.pf-kpi-navy {
-  background: linear-gradient(135deg, #142847, #203e6b);
-}
-
-.pf-kpi-blue {
-  background: linear-gradient(135deg, #1b467d, #2b659e);
-}
-
-.pf-kpi-slate {
-  background: linear-gradient(135deg, #263d5e, #405a7d);
-}
-
-.pf-kpi-deep {
-  background: linear-gradient(135deg, #10233f, #284e7e);
-}
-
-.pf-kpi-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 9px;
-  color: #d6e2f3;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.pf-kpi-icon {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-}
-
-.pf-kpi-card > strong {
-  display: block;
-  margin-top: 15px;
-  color: #ffffff;
-  font-size: clamp(23px, 2vw, 29px);
-  font-weight: 750;
-  letter-spacing: -0.7px;
-  overflow-wrap: anywhere;
-}
-
-.pf-kpi-card > small {
-  display: block;
-  margin-top: 8px;
-  color: #c4d4e9;
-  font-size: 10px;
-  line-height: 1.5;
-}
-
-/* =========================================
-   DASHBOARD CONTENT GRID
-========================================= */
-
-.pf-dashboard-main-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(280px, 0.85fr);
-  gap: 17px;
-  margin-bottom: 17px;
-}
-
-.pf-dashboard-bottom-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.9fr);
-  gap: 17px;
-  margin-bottom: 17px;
-}
-
-/* =========================================
-   WHITE ANALYTICS PANELS
-========================================= */
-
-.pf-panel {
-  min-width: 0;
-  padding: 22px;
-  border: 1px solid #e5ebf3;
-  border-radius: 13px;
-  background: #ffffff;
-  box-shadow: 0 5px 17px rgba(20, 40, 75, 0.035);
-}
-
-.pf-panel-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 18px;
-}
-
-.pf-section-label {
-  display: block;
-  margin-bottom: 7px;
-  color: #6883aa;
-  font-size: 9px;
-  font-weight: 750;
-  letter-spacing: 1.5px;
-}
-
-.pf-panel-heading h2 {
-  margin: 0;
-  color: #172e50;
-  font-size: 16px;
-  font-weight: 750;
-}
-
-.pf-panel-heading p {
-  margin: 6px 0 0;
-  color: #8290a5;
-  font-size: 11px;
-  line-height: 1.6;
-}
-
-.pf-panel-tag {
-  padding: 7px 11px;
-  border: 1px solid #e1e9f4;
-  border-radius: 20px;
-  background: #f7f9fc;
-  color: #496487;
-  font-size: 10px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* =========================================
-   SALARY DONUT CHART
-========================================= */
-
-.pf-salary-chart-layout {
-  display: grid;
-  grid-template-columns: minmax(145px, 0.85fr) minmax(150px, 1fr);
-  align-items: center;
-  gap: 18px;
-  min-height: 215px;
-}
-
-.pf-donut-wrap {
-  position: relative;
-  width: 100%;
-  height: 215px;
-}
-
-.pf-donut-center {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  pointer-events: none;
-}
-
-.pf-donut-center small {
-  color: #8492a7;
-  font-size: 10px;
-}
-
-.pf-donut-center strong {
-  margin-top: 5px;
-  color: #193b70;
-  font-size: 17px;
-  font-weight: 750;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-.pf-salary-legend {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.pf-legend-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.pf-legend-dot {
-  width: 10px;
-  height: 10px;
-  margin-top: 4px;
-  border-radius: 3px;
-  flex-shrink: 0;
-}
-
-.pf-legend-row div {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.pf-legend-row span {
-  color: #78879c;
-  font-size: 11px;
-}
-
-.pf-legend-row strong {
-  color: #1b3458;
-  font-size: 13px;
-}
-
-/* =========================================
-   PAYSLIP PROGRESS
-========================================= */
-
-.pf-progress-panel {
-  display: flex;
-  flex-direction: column;
-}
-
-.pf-progress-ring {
-  --progress: 0%;
-  width: 158px;
-  height: 158px;
-  margin: 9px auto 19px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: conic-gradient(
-    #1e8b70 var(--progress),
-    #e9eef5 var(--progress)
-  );
-}
-
-.pf-progress-ring > div {
-  width: 130px;
-  height: 130px;
-  border-radius: 50%;
-  background: #ffffff;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-}
-
-.pf-progress-ring strong {
-  color: #193b70;
-  font-size: 29px;
-  font-weight: 750;
-}
-
-.pf-progress-ring span {
-  margin-top: 4px;
-  color: #8492a7;
-  font-size: 10px;
-}
-
-.pf-progress-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  padding-top: 16px;
-  border-top: 1px solid #edf0f5;
-}
-
-.pf-progress-stats div {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-}
-
-.pf-progress-stats strong {
-  color: #1b3458;
-  font-size: 19px;
-}
-
-.pf-progress-stats span {
-  color: #8492a7;
-  font-size: 9px;
-  text-align: center;
-}
-
-/* =========================================
-   PAYROLL TABLE
-========================================= */
-
-.pf-table-scroll {
-  width: 100%;
-  overflow-x: auto;
-}
-
-.pf-dashboard-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  white-space: nowrap;
-}
-
-.pf-dashboard-table thead {
-  background: #f2f6fb;
-}
-
-.pf-dashboard-table th {
-  padding: 13px 11px;
-  border-top: 1px solid #e8edf4;
-  border-bottom: 1px solid #e8edf4;
-  color: #647a99;
-  font-size: 9px;
-  font-weight: 750;
-  letter-spacing: 0.6px;
-}
-
-.pf-dashboard-table td {
-  padding: 14px 11px;
-  border-bottom: 1px solid #edf1f6;
-  color: #53647c;
-  font-size: 11px;
-}
-
-.pf-dashboard-table tbody tr:hover {
-  background: #f8fafd;
-}
-
-.pf-dashboard-table tbody tr:last-child td {
-  border-bottom: none;
-}
-
-.pf-table-net {
-  color: #167a5b !important;
-  font-weight: 750;
-}
-
-.pf-status {
-  display: inline-block;
-  padding: 5px 9px;
-  border-radius: 20px;
-  background: #eaf7f0;
-  color: #167a5b;
-  font-size: 9px;
-  font-weight: 700;
-}
-
-/* =========================================
-   MONTHLY PAYROLL CHART
-========================================= */
-
-.pf-trend-chart {
-  width: 100%;
-  height: 235px;
-}
-
-/* =========================================
-   EMPTY STATES
-========================================= */
-
-.pf-chart-empty {
-  min-height: 215px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 20px;
-  text-align: center;
-  color: #8ba0bd;
-}
-
-.pf-chart-empty svg {
-  color: #6484b1;
-}
-
-.pf-chart-empty strong {
-  color: #294568;
-  font-size: 13px;
-}
-
-.pf-chart-empty span {
-  max-width: 280px;
-  color: #8b99ad;
-  font-size: 11px;
-  line-height: 1.6;
-}
-
-.pf-progress-empty {
-  flex: 1;
-}
-
-.pf-trend-empty {
-  min-height: 215px;
-}
-
-.pf-inline-empty {
-  min-height: 155px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  color: #8290a5;
-  font-size: 12px;
-}
-
-.pf-inline-empty svg {
-  color: #6484b1;
-}
-
-/* =========================================
-   FOOTER
-========================================= */
-
-.pf-dashboard-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  margin-top: 17px;
-  padding: 16px 19px;
-  border: 1px solid #e2eaf4;
-  border-radius: 11px;
-  background: #ffffff;
-}
-
-.pf-dashboard-footer > div {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-}
-
-.pf-footer-icon {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: #193b70;
-  color: #ffffff;
-}
-
-.pf-dashboard-footer strong {
-  color: #1b3458;
-  font-size: 11px;
-}
-
-.pf-dashboard-footer p {
-  margin: 4px 0 0;
-  color: #8b99ad;
-  font-size: 10px;
-}
-
-.pf-dashboard-footer > span {
-  color: #8b99ad;
-  font-size: 10px;
-}
-
-/* =========================================
-   RESPONSIVE DESIGN
-========================================= */
-
-@media (max-width: 1100px) {
-  .pf-kpi-grid {
+@media (max-width: 1350px) {
+  .pf-dashboard-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .pf-dashboard-module-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .pf-dashboard-charts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .pf-dashboard-main-grid,
-  .pf-dashboard-bottom-grid {
-    grid-template-columns: 1fr;
+  .pf-department-panel {
+    grid-column: span 2;
+  }
+
+  .pf-dashboard-bottom {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pf-quick-panel {
+    grid-column: span 2;
   }
 }
 
-@media (max-width: 650px) {
-  .pf-dashboard {
-    padding: 17px 13px;
-  }
+/* =========================================
+   TABLETS AND SMALL LAPTOPS
+========================================= */
 
-  .pf-hero {
-    align-items: flex-start;
-    flex-direction: column;
-    padding: 23px 20px;
-  }
-
-  .pf-hero h1 {
-    font-size: 27px;
-  }
-
-  .pf-hero-actions {
-    width: 100%;
-    flex-wrap: wrap;
-  }
-
-  .pf-date-picker {
-    flex: 1;
-  }
-
-  .pf-date-picker input {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .pf-kpi-grid {
+@media (max-width: 900px) {
+  .pf-dashboard-content {
+    padding: 10px;
     gap: 10px;
   }
 
-  .pf-kpi-card {
-    min-height: 135px;
-    padding: 15px;
+  .pf-dashboard-topbar {
+    padding: 10px 14px;
   }
 
-  .pf-kpi-card > strong {
-    font-size: 22px;
-  }
-
-  .pf-panel {
-    padding: 16px;
-  }
-
-  .pf-salary-chart-layout {
+  .pf-dashboard-charts {
     grid-template-columns: 1fr;
   }
 
-  .pf-donut-wrap {
-    max-width: 240px;
-    margin: 0 auto;
+  .pf-department-panel {
+    grid-column: auto;
   }
 
-  .pf-salary-legend {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+  .pf-dashboard-bottom {
+    grid-template-columns: 1fr;
+  }
+
+  .pf-quick-panel {
+    grid-column: auto;
+  }
+
+  .pf-dashboard-bottom .pf-dashboard-panel {
+    min-height: auto;
+  }
+
+  .pf-department-chart {
+    max-width: 650px;
+  }
+}
+
+/* =========================================
+   MOBILE
+========================================= */
+
+@media (max-width: 600px) {
+  .pf-dashboard-topbar {
+    min-height: 48px;
+    padding: 9px 12px;
+  }
+
+  .pf-dashboard-topbar h1 {
+    font-size: 18px;
+  }
+
+  .pf-dashboard-content {
+    padding: 9px;
+    gap: 9px;
+  }
+
+  .pf-welcome-banner {
+    min-height: 130px;
+    padding: 14px;
+
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .pf-welcome-banner h2 {
+    font-size: 17px;
+  }
+
+  .pf-welcome-banner p {
+    max-width: 90%;
+    font-size: 10px;
+  }
+
+  .pf-welcome-date {
+    padding: 7px 10px;
+    font-size: 10px;
+  }
+
+  .pf-welcome-art {
+    opacity: .35;
+    right: 0;
+  }
+
+  .pf-dashboard-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    padding: 5px;
+  }
+
+  .pf-new-metric {
+    min-height: 65px;
+    padding: 7px;
+    gap: 7px;
+  }
+
+  .pf-new-metric-icon {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+  }
+
+  .pf-new-metric-copy span {
+    font-size: 9px;
+  }
+
+  .pf-new-metric-copy strong {
+    font-size: 19px;
+  }
+
+  .pf-dashboard-module-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 5px;
+  }
+
+  .pf-module-stat {
+    min-height: 68px;
+  }
+
+  .pf-dashboard-charts {
+    grid-template-columns: 1fr;
+  }
+
+  .pf-department-chart {
+    height: auto;
+    min-height: 175px;
+    gap: 5px;
+  }
+
+  .pf-department-donut {
+    width: 42%;
+    height: 160px;
+    flex-basis: 42%;
+  }
+
+  .pf-department-legend {
+    grid-template-columns: 1fr;
+    row-gap: 3px;
+  }
+
+  .pf-department-legend span {
+    font-size: 9px;
+  }
+
+  .pf-line-chart {
+    height: 170px;
+  }
+
+  .pf-quick-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .pf-dashboard-footer {
     align-items: flex-start;
     flex-direction: column;
   }
+
+  .pf-activity-row > small {
+    display: none;
+  }
 }
 
-@media (max-width: 390px) {
-  .pf-kpi-grid {
-    grid-template-columns: 1fr;
+/* =========================================
+   EXTRA SMALL MOBILE
+========================================= */
+
+@media (max-width: 380px) {
+  .pf-new-metric-icon {
+    width: 30px;
+    height: 30px;
+    flex-basis: 30px;
   }
 
-  .pf-progress-stats strong {
-    font-size: 15px;
+  .pf-new-metric-copy span {
+    font-size: 8px;
+  }
+
+  .pf-new-metric-copy strong {
+    font-size: 17px;
+  }
+
+  .pf-department-donut {
+    width: 40%;
+    flex-basis: 40%;
+  }
+
+  .pf-quick-link span {
+    font-size: 8px;
+  }
+}
+
+
+/* =========================================
+   DASHBOARD - FULL WIDTH FIX
+========================================= */
+
+.pf-dashboard-new {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0;
+  margin: 0 !important;
+}
+
+.pf-dashboard-content {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 12px 14px 20px !important;
+  min-width: 0;
+}
+
+/* Use the available width for dashboard sections */
+.pf-dashboard-kpis,
+.pf-dashboard-module-stats,
+.pf-dashboard-charts,
+.pf-dashboard-bottom {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Prevent dashboard cards from forcing extra width */
+.pf-dashboard-panel,
+.pf-new-metric {
+  min-width: 0;
+}
+
+/* Keep charts responsive */
+.pf-department-chart,
+.pf-department-legend,
+.pf-line-chart {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Responsive spacing */
+@media (max-width: 768px) {
+  .pf-dashboard-content {
+    padding: 10px !important;
   }
 }
 

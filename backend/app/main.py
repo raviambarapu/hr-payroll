@@ -1,15 +1,20 @@
 
-from fastapi import FastAPI
+import logging
+
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
-from app.config import settings as app_settings
-from app.routers import auth
+from app.config import settings, get_cors_origins
+from app.database import engine
 
-# Import all models so SQLAlchemy registers their tables
+# Import models so SQLAlchemy registers all database tables
 from app import models  # noqa: F401
 
 # Import API routers
 from app.routers import (
+    auth,
     dashboard,
     employees,
     departments,
@@ -19,31 +24,59 @@ from app.routers import (
     payslips,
     reports,
     settings as settings_api,
+    search,
+    assets,
+    recruitment,
+    timesheets,
+    documents,
 )
 
-# Create FastAPI application
+
+# ==========================================
+# LOGGING CONFIGURATION
+# ==========================================
+
+logging.basicConfig(level=logging.INFO)
+
+logger = logging.getLogger(__name__)
+
+
+# ==========================================
+# CREATE FASTAPI APPLICATION
+# ==========================================
+
 app = FastAPI(
-    title="PayFlow HR & Payroll API",
-    description="HR and payroll management API with public registration and login.",
-    version="1.0.0",
+    title=settings.app_name,
+    description=(
+        "HR and Payroll Management API "
+        "with employee management, attendance, "
+        "leave management, payroll, payslips, "
+        "asset and inventory management, "
+        "recruitment, timesheets, documents management, "
+        "reports and global search."
+    ),
+    version=settings.app_version,
+    debug=settings.debug,
 )
 
-# Configure CORS
-cors_origins = [
-    origin.strip()
-    for origin in app_settings.cors_origins.split(",")
-    if origin.strip()
-]
+
+# ==========================================
+# CORS CONFIGURATION
+# ==========================================
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=cors_origins,
+    allow_origins=get_cors_origins(),
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Register API routers
+
+# ==========================================
+# REGISTER API ROUTERS
+# ==========================================
+
 routers = [
     auth.router,
     dashboard.router,
@@ -55,25 +88,85 @@ routers = [
     payslips.router,
     reports.router,
     settings_api.router,
+    search.router,
+    assets.router,
+    recruitment.router,
+    timesheets.router,
+    documents.router,
 ]
 
-for router in routers:
-    app.include_router(router, prefix="/api")
+for api_router in routers:
+    app.include_router(
+        api_router,
+        prefix="/api",
+    )
 
 
-# Root endpoint
-@app.get("/")
+# ==========================================
+# ROOT ENDPOINT
+# ==========================================
+
+@app.get("/", tags=["Application"])
 def root():
     return {
-        "message": "PayFlow HR & Payroll API is running",
+        "message": f"{settings.app_name} is running",
         "status": "success",
+        "version": settings.app_version,
     }
 
 
-# Health check endpoint
-@app.get("/health")
+# ==========================================
+# APPLICATION HEALTH CHECK
+# ==========================================
+
+@app.get("/health", tags=["Health"])
 def health_check():
     return {
         "status": "healthy",
-        "application": "PayFlow HR & Payroll API",
+        "application": settings.app_name,
+        "version": settings.app_version,
     }
+
+
+# ==========================================
+# DATABASE HEALTH CHECK
+# ==========================================
+
+@app.get("/health/database", tags=["Health"])
+def database_health_check():
+
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+
+        return {
+            "status": "healthy",
+            "database": "connected",
+        }
+
+    except SQLAlchemyError as error:
+
+        logger.exception(
+            "Database health check failed: %s",
+            error
+        )
+
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "status": "unhealthy",
+                "database": "disconnected",
+            }
+        )
+
+
+# ==========================================
+# APPLICATION SHUTDOWN
+# ==========================================
+
+@app.on_event("shutdown")
+def shutdown_event():
+
+    logger.info("Shutting down %s", settings.app_name)
+
+    engine.dispose()

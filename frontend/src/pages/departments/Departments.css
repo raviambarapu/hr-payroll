@@ -1,0 +1,157 @@
+
+/* =========================================
+   PAYFLOW - DEPARTMENTS MANAGEMENT
+========================================= */
+
+/* Main page background */
+
+.departments-page {
+  width: 100%;
+  min-height: 100vh;
+  padding: 32px;
+  box-sizing: border-box;
+
+  background: linear-gradient(
+    135deg,
+    #eee9ff 0%,
+    #eaf2ff 55%,
+    #dfeaff 100%
+  );
+
+  color: #17233c;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+
+/* Page heading */
+
+.departments-page h1 {
+  margin: 8px 0;
+  color: #17233c;
+  font-size: 30px;
+  font-weight: 750;
+}
+
+.departments-page h2 {
+  color: #17233c;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.departments-page .eyebrow {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.departments-page p {
+  color: #64748b;
+}
+
+/* Department sections */
+
+.departments-page section {
+  background: #ffffff;
+  border: 1px solid #e7ebf2;
+  border-radius: 14px;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
+}
+
+/* Buttons */
+
+.departments-page button {
+  transition: all 0.2s ease;
+}
+
+.departments-page button:hover:not(:disabled) {
+  filter: brightness(0.94);
+  transform: translateY(-1px);
+}
+
+.departments-page button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Form inputs */
+
+.departments-page input,
+.departments-page textarea {
+  font-family: inherit;
+  color: #263449;
+  outline: none;
+}
+
+.departments-page input:focus,
+.departments-page textarea:focus {
+  border-color: #4568e8 !important;
+  box-shadow: 0 0 0 3px rgba(69, 104, 232, 0.12);
+}
+
+/* Department table */
+
+.departments-page table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #ffffff;
+}
+
+.departments-page table thead tr {
+  background: #f5f7fb;
+}
+
+.departments-page table th {
+  padding: 14px;
+  color: #52627a;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.departments-page table td {
+  padding: 14px;
+  color: #344563;
+  font-size: 14px;
+  border-bottom: 1px solid #edf0f5;
+}
+
+.departments-page table tbody tr:hover {
+  background: #f8faff;
+}
+
+/* Responsive table */
+
+.departments-page section > div {
+  max-width: 100%;
+}
+
+/* Mobile responsive design */
+
+@media (max-width: 768px) {
+  .departments-page {
+    padding: 20px 15px !important;
+  }
+
+  .departments-page h1 {
+    font-size: 25px;
+  }
+
+  .departments-page h2 {
+    font-size: 18px;
+  }
+
+  .departments-page section {
+    padding: 18px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .departments-page {
+    padding: 15px 10px !important;
+  }
+
+  .departments-page h1 {
+    font-size: 22px;
+  }
+}

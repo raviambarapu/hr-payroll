@@ -1,47 +1,73 @@
 
 import os
+from pathlib import Path
 from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
-from sqlalchemy.orm import Session
-from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import get_db
 from app.models.payslip import Payslip
 from app.models.payroll import Payroll
 from app.models.employee import Employee
 
+
 router = APIRouter(prefix="/payslips", tags=["Payslips"])
 
-PDF_DIR = os.path.abspath("generated_payslips")
-os.makedirs(PDF_DIR, exist_ok=True)
+# Consistent directory relative to the backend folder
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+PDF_DIR = BACKEND_DIR / "generated_payslips"
+PDF_DIR.mkdir(parents=True, exist_ok=True)
 
 ELIGIBLE_STATUSES = {"Processed", "Paid"}
 
+
+# =========================================
+# REQUEST SCHEMA
+# =========================================
 
 class GenerateMonthRequest(BaseModel):
     month: int = Field(ge=1, le=12)
     year: int = Field(ge=2000, le=2100)
 
 
+# =========================================
+# CREATE PAYSLIP PDF
+# =========================================
+
 def create_payslip_pdf(payroll, employee, file_path):
-    pdf = canvas.Canvas(file_path, pagesize=A4)
+    pdf = canvas.Canvas(str(file_path), pagesize=A4)
 
     pdf.setFont("Helvetica-Bold", 20)
     pdf.drawString(50, 790, "PAYFLOW - SALARY SLIP")
 
     pdf.setFont("Helvetica", 11)
+
     pdf.drawString(
         50, 750,
         f"Employee: {employee.first_name} {employee.last_name}"
     )
-    pdf.drawString(50, 730, f"Employee Code: {employee.employee_code}")
-    pdf.drawString(50, 710, f"Email: {employee.email}")
-    pdf.drawString(50, 680, f"Salary Month: {payroll.month}/{payroll.year}")
+
+    pdf.drawString(
+        50, 730,
+        f"Employee Code: {employee.employee_code}"
+    )
+
+    pdf.drawString(
+        50, 710,
+        f"Email: {employee.email}"
+    )
+
+    pdf.drawString(
+        50, 680,
+        f"Salary Month: {payroll.month}/{payroll.year}"
+    )
 
     pdf.line(50, 660, 540, 660)
 
@@ -49,6 +75,7 @@ def create_payslip_pdf(payroll, employee, file_path):
     pdf.drawString(50, 630, "Salary Details")
 
     pdf.setFont("Helvetica", 11)
+
     pdf.drawString(50, 600, "Gross Salary")
     pdf.drawRightString(
         500, 600,
@@ -65,6 +92,7 @@ def create_payslip_pdf(payroll, employee, file_path):
 
     pdf.setFont("Helvetica-Bold", 12)
     pdf.drawString(50, 520, "Net Salary")
+
     pdf.drawRightString(
         500, 520,
         f"INR {float(payroll.net_salary):,.2f}"
@@ -79,6 +107,10 @@ def create_payslip_pdf(payroll, employee, file_path):
     pdf.save()
 
 
+# =========================================
+# CREATE OR REUSE PAYSLIP RECORD
+# =========================================
+
 def create_payslip_record(payroll, employee, db):
     existing = (
         db.query(Payslip)
@@ -87,16 +119,38 @@ def create_payslip_record(payroll, employee, db):
     )
 
     if existing:
+        # If the record exists but its file is missing,
+        # regenerate the PDF.
+        if (
+            not existing.pdf_path
+            or not os.path.isfile(existing.pdf_path)
+        ):
+            file_path = PDF_DIR / f"payslip_{payroll.id}.pdf"
+
+            create_payslip_pdf(
+                payroll,
+                employee,
+                file_path
+            )
+
+            existing.pdf_path = str(file_path)
+            existing.generated_date = date.today()
+
+            return existing, True
+
         return existing, False
 
-    file_name = f"payslip_{payroll.id}.pdf"
-    file_path = os.path.join(PDF_DIR, file_name)
+    file_path = PDF_DIR / f"payslip_{payroll.id}.pdf"
 
-    create_payslip_pdf(payroll, employee, file_path)
+    create_payslip_pdf(
+        payroll,
+        employee,
+        file_path
+    )
 
     record = Payslip(
         payroll_id=payroll.id,
-        pdf_path=file_path,
+        pdf_path=str(file_path),
         generated_date=date.today()
     )
 
@@ -106,26 +160,41 @@ def create_payslip_record(payroll, employee, db):
     return record, True
 
 
+# =========================================
+# RESPONSE FORMAT
+# =========================================
+
 def payslip_response(payroll, employee, payslip):
     return {
         "id": payslip.id if payslip else None,
         "payroll_id": payroll.id,
         "employee_id": employee.id,
+
         "employee_name": (
             f"{employee.first_name} {employee.last_name}"
         ),
+
         "employee_code": employee.employee_code,
+
         "month": payroll.month,
         "year": payroll.year,
+
         "gross_salary": float(payroll.gross_salary),
         "total_deductions": float(payroll.total_deductions),
         "net_salary": float(payroll.net_salary),
+
         "payroll_status": payroll.status,
-        "status": "Generated" if payslip else "Not Generated",
+
+        "status": (
+            "Generated" if payslip else "Not Generated"
+        ),
+
         "generated_date": (
             payslip.generated_date.isoformat()
-            if payslip and payslip.generated_date else None
+            if payslip and payslip.generated_date
+            else None
         ),
+
         "download_url": (
             f"/api/payslips/{payslip.id}/download"
             if payslip else None
@@ -133,15 +202,28 @@ def payslip_response(payroll, employee, payslip):
     }
 
 
-# GET ALL ELIGIBLE PAYROLL RECORDS AND THEIR PAYSLIPS
+# =========================================
+# GET ALL ELIGIBLE PAYSLIPS
+# =========================================
+
 @router.get("")
 def list_payslips(db: Session = Depends(get_db)):
+
     records = (
         db.query(Payroll, Employee, Payslip)
         .join(Employee, Payroll.employee_id == Employee.id)
-        .outerjoin(Payslip, Payslip.payroll_id == Payroll.id)
-        .filter(Payroll.status.in_(ELIGIBLE_STATUSES))
-        .order_by(Payroll.year.desc(), Payroll.month.desc())
+        .outerjoin(
+            Payslip,
+            Payslip.payroll_id == Payroll.id
+        )
+        .filter(
+            Payroll.status.in_(ELIGIBLE_STATUSES)
+        )
+        .order_by(
+            Payroll.year.desc(),
+            Payroll.month.desc(),
+            Payroll.id.desc()
+        )
         .all()
     )
 
@@ -153,63 +235,75 @@ def list_payslips(db: Session = Depends(get_db)):
     }
 
 
+# =========================================
 # GENERATE ONE EMPLOYEE'S PAYSLIP
+# =========================================
+
 @router.post("/generate/{payroll_id}", status_code=201)
 def generate_payslip(
     payroll_id: int,
     db: Session = Depends(get_db)
 ):
-    payroll = (
-        db.query(Payroll)
-        .filter(Payroll.id == payroll_id)
-        .first()
-    )
-
-    if not payroll:
-        raise HTTPException(
-            status_code=404,
-            detail="Payroll record not found."
-        )
-
-    if payroll.status not in ELIGIBLE_STATUSES:
-        raise HTTPException(
-            status_code=400,
-            detail="Payslips can only be generated for Processed or Paid payroll."
-        )
-
-    employee = (
-        db.query(Employee)
-        .filter(Employee.id == payroll.employee_id)
-        .first()
-    )
-
-    if not employee:
-        raise HTTPException(
-            status_code=404,
-            detail="Employee not found."
-        )
-
-    existing = (
-        db.query(Payslip)
-        .filter(Payslip.payroll_id == payroll_id)
-        .first()
-    )
-
-    if existing:
-        return {
-            "message": "Payslip already exists.",
-            "payslip_id": existing.id,
-            "download_url": f"/api/payslips/{existing.id}/download"
-        }
-
-    file_path = os.path.join(
-        PDF_DIR,
-        f"payslip_{payroll_id}.pdf"
-    )
+    file_path = PDF_DIR / f"payslip_{payroll_id}.pdf"
+    file_existed_before = file_path.exists()
 
     try:
+        payroll = (
+            db.query(Payroll)
+            .filter(Payroll.id == payroll_id)
+            .first()
+        )
+
+        if not payroll:
+            raise HTTPException(
+                status_code=404,
+                detail="Payroll record not found."
+            )
+
+        if payroll.status not in ELIGIBLE_STATUSES:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "Payslips can only be generated for "
+                    "Processed or Paid payroll."
+                )
+            )
+
+        employee = (
+            db.query(Employee)
+            .filter(Employee.id == payroll.employee_id)
+            .first()
+        )
+
+        if not employee:
+            raise HTTPException(
+                status_code=404,
+                detail="Employee not found."
+            )
+
+        existing = (
+            db.query(Payslip)
+            .filter(Payslip.payroll_id == payroll_id)
+            .first()
+        )
+
+        if (
+            existing
+            and existing.pdf_path
+            and os.path.isfile(existing.pdf_path)
+        ):
+            return {
+                "message": "Payslip already exists.",
+                "payslip_id": existing.id,
+                "download_url": (
+                    f"/api/payslips/{existing.id}/download"
+                )
+            }
+
         record, created = create_payslip_record(
-            payroll, employee, db
+            payroll,
+            employee,
+            db
         )
 
         db.commit()
@@ -221,14 +315,31 @@ def generate_payslip(
                 if created else "Payslip already exists."
             ),
             "payslip_id": record.id,
-            "download_url": f"/api/payslips/{record.id}/download"
+            "download_url": (
+                f"/api/payslips/{record.id}/download"
+            )
         }
+
+    except HTTPException:
+        db.rollback()
+        raise
+
+    except IntegrityError:
+        db.rollback()
+
+        if not file_existed_before and file_path.exists():
+            file_path.unlink()
+
+        raise HTTPException(
+            status_code=409,
+            detail="Payslip already exists or a duplicate was detected."
+        )
 
     except Exception:
         db.rollback()
 
-        if os.path.exists(file_path):
-            os.remove(file_path)
+        if not file_existed_before and file_path.exists():
+            file_path.unlink()
 
         raise HTTPException(
             status_code=500,
@@ -236,7 +347,10 @@ def generate_payslip(
         )
 
 
-# GENERATE PAYSLIPS FOR ALL ELIGIBLE EMPLOYEES IN A MONTH
+# =========================================
+# GENERATE ALL PAYSLIPS FOR A MONTH
+# =========================================
+
 @router.post("/generate-month")
 def generate_month_payslips(
     payload: GenerateMonthRequest,
@@ -256,7 +370,10 @@ def generate_month_payslips(
     if not records:
         raise HTTPException(
             status_code=404,
-            detail="No Processed or Paid payroll records found for this month."
+            detail=(
+                "No Processed or Paid payroll records "
+                "found for this month."
+            )
         )
 
     created_count = 0
@@ -267,26 +384,36 @@ def generate_month_payslips(
         for payroll, employee in records:
             existing = (
                 db.query(Payslip)
-                .filter(Payslip.payroll_id == payroll.id)
+                .filter(
+                    Payslip.payroll_id == payroll.id
+                )
                 .first()
             )
 
-            if existing:
+            if (
+                existing
+                and existing.pdf_path
+                and os.path.isfile(existing.pdf_path)
+            ):
                 existing_count += 1
                 continue
 
-            file_path = os.path.join(
-                PDF_DIR,
-                f"payslip_{payroll.id}.pdf"
-            )
+            file_path = PDF_DIR / f"payslip_{payroll.id}.pdf"
+            file_existed_before = file_path.exists()
 
             record, created = create_payslip_record(
-                payroll, employee, db
+                payroll,
+                employee,
+                db
             )
 
             if created:
                 created_count += 1
-                created_files.append(file_path)
+
+                if not file_existed_before:
+                    created_files.append(file_path)
+            else:
+                existing_count += 1
 
         db.commit()
 
@@ -302,8 +429,8 @@ def generate_month_payslips(
         db.rollback()
 
         for file_path in created_files:
-            if os.path.exists(file_path):
-                os.remove(file_path)
+            if file_path.exists():
+                file_path.unlink()
 
         raise HTTPException(
             status_code=500,
@@ -311,7 +438,10 @@ def generate_month_payslips(
         )
 
 
+# =========================================
 # DOWNLOAD PAYSLIP PDF
+# =========================================
+
 @router.get("/{payslip_id}/download")
 def download_payslip(
     payslip_id: int,
@@ -329,7 +459,10 @@ def download_payslip(
             detail="Payslip not found."
         )
 
-    if not record.pdf_path or not os.path.isfile(record.pdf_path):
+    if (
+        not record.pdf_path
+        or not os.path.isfile(record.pdf_path)
+    ):
         raise HTTPException(
             status_code=404,
             detail="Payslip PDF file not found."

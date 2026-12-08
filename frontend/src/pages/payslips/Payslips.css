@@ -1,8 +1,12 @@
-
 .payslips-page {
   min-height: 100vh;
   padding: 30px 34px;
-  background: #f3f6fc;
+  background: linear-gradient(
+    135deg,
+    #eee9ff 0%,
+    #eaf2ff 55%,
+    #dfeaff 100%
+  );
   color: #142d50;
   font-family: inherit;
 }

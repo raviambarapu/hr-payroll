@@ -1,10 +1,13 @@
 
 import os
+from pathlib import Path
 from datetime import date
 from calendar import monthrange
+from decimal import Decimal
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
@@ -17,11 +20,28 @@ from app.models.salary import SalaryStructure
 from app.models.employee import Employee
 from app.models.payslip import Payslip
 
-router = APIRouter(prefix="/payroll", tags=["Payroll"])
+from app.utils.salary_calculator import calculate_salary
 
-PDF_DIR = os.path.abspath("generated_payslips")
-os.makedirs(PDF_DIR, exist_ok=True)
 
+# =========================================
+# ROUTER CONFIGURATION
+# =========================================
+
+router = APIRouter(
+    prefix="/payroll",
+    tags=["Payroll"]
+)
+
+# Use the same directory in payroll.py and payslips.py
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+
+PDF_DIR = BACKEND_DIR / "generated_payslips"
+PDF_DIR.mkdir(parents=True, exist_ok=True)
+
+
+# =========================================
+# REQUEST SCHEMAS
+# =========================================
 
 class PayrollRunRequest(BaseModel):
     month: int = Field(ge=1, le=12)
@@ -29,87 +49,239 @@ class PayrollRunRequest(BaseModel):
 
 
 class PayrollStatusRequest(BaseModel):
-    status: str
+    status: Literal["Draft", "Processed", "Paid"]
 
 
+class ManualPayrollRequest(BaseModel):
+    employee_id: int = Field(gt=0)
+    month: int = Field(ge=1, le=12)
+    year: int = Field(ge=2000, le=2100)
+
+    gross_salary: Decimal = Field(
+        gt=0,
+        max_digits=12,
+        decimal_places=2
+    )
+
+    total_deductions: Decimal = Field(
+        default=Decimal("0.00"),
+        ge=0,
+        max_digits=12,
+        decimal_places=2
+    )
+
+    # Optional for compatibility with the existing frontend.
+    # The backend calculates net salary itself.
+    net_salary: Decimal | None = None
+
+    @model_validator(mode="after")
+    def validate_salary(self):
+        if self.total_deductions > self.gross_salary:
+            raise ValueError(
+                "Deductions cannot exceed gross salary."
+            )
+
+        return self
+
+
+# =========================================
+# MONEY FORMAT
+# =========================================
+
+def money(value):
+    return Decimal(str(value or 0)).quantize(
+        Decimal("0.01")
+    )
+
+
+# =========================================
+# SALARY CALCULATION
+# =========================================
+
+def calculate_payroll_salary(
+    basic,
+    hra=0,
+    allowances=0,
+    bonus=0,
+    deductions=0
+):
+    try:
+        result = calculate_salary(
+            basic=basic,
+            hra=hra,
+            allowances=allowances,
+            bonus=bonus,
+            other_deductions=deductions
+        )
+
+        return result
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=400,
+            detail=str(error)
+        )
+
+
+# =========================================
 # CREATE PAYSLIP PDF
+# =========================================
+
 def create_payslip_pdf(payroll, employee, file_path):
-    pdf = canvas.Canvas(file_path, pagesize=A4)
+
+    pdf = canvas.Canvas(
+        str(file_path),
+        pagesize=A4
+    )
 
     pdf.setFont("Helvetica-Bold", 20)
-    pdf.drawString(50, 790, "PAYFLOW - SALARY SLIP")
+
+    pdf.drawString(
+        50,
+        790,
+        "PAYFLOW - SALARY SLIP"
+    )
 
     pdf.setFont("Helvetica", 11)
+
     pdf.drawString(
-        50, 750,
+        50,
+        750,
         f"Employee: {employee.first_name} {employee.last_name}"
     )
+
     pdf.drawString(
-        50, 730,
+        50,
+        730,
         f"Employee Code: {employee.employee_code}"
     )
-    pdf.drawString(50, 710, f"Email: {employee.email}")
+
     pdf.drawString(
-        50, 680,
+        50,
+        710,
+        f"Email: {employee.email}"
+    )
+
+    pdf.drawString(
+        50,
+        680,
         f"Salary Month: {payroll.month}/{payroll.year}"
     )
 
     pdf.line(50, 660, 540, 660)
 
     pdf.setFont("Helvetica-Bold", 12)
-    pdf.drawString(50, 630, "Salary Details")
+
+    pdf.drawString(
+        50,
+        630,
+        "Salary Details"
+    )
 
     pdf.setFont("Helvetica", 11)
 
-    pdf.drawString(50, 600, "Gross Salary")
-    pdf.drawRightString(
-        500, 600,
-        f"INR {float(payroll.gross_salary):,.2f}"
+    pdf.drawString(
+        50,
+        600,
+        "Gross Salary"
     )
 
-    pdf.drawString(50, 570, "Total Deductions")
     pdf.drawRightString(
-        500, 570,
-        f"INR {float(payroll.total_deductions):,.2f}"
+        500,
+        600,
+        f"INR {money(payroll.gross_salary):,.2f}"
+    )
+
+    pdf.drawString(
+        50,
+        570,
+        "Total Deductions"
+    )
+
+    pdf.drawRightString(
+        500,
+        570,
+        f"INR {money(payroll.total_deductions):,.2f}"
     )
 
     pdf.line(50, 550, 540, 550)
 
     pdf.setFont("Helvetica-Bold", 12)
-    pdf.drawString(50, 520, "Net Salary")
+
+    pdf.drawString(
+        50,
+        520,
+        "Net Salary"
+    )
+
     pdf.drawRightString(
-        500, 520,
-        f"INR {float(payroll.net_salary):,.2f}"
+        500,
+        520,
+        f"INR {money(payroll.net_salary):,.2f}"
     )
 
     pdf.setFont("Helvetica", 9)
+
     pdf.drawString(
-        50, 80,
+        50,
+        80,
         "This payslip was generated by PayFlow HR & Payroll."
     )
 
     pdf.save()
 
 
+# =========================================
+# PAYROLL RESPONSE
+# =========================================
+
 def payroll_response(record, employee):
+
     return {
         "id": record.id,
+
         "employee_id": record.employee_id,
+
         "employee_name": (
             f"{employee.first_name} {employee.last_name}"
         ),
-        "employee_code": getattr(employee, "employee_code", None),
+
+        "employee_code": employee.employee_code,
+
         "month": record.month,
+
         "year": record.year,
-        "gross_salary": float(record.gross_salary),
-        "total_deductions": float(record.total_deductions),
-        "net_salary": float(record.net_salary),
+
+        "gross_salary": float(
+            money(record.gross_salary)
+        ),
+
+        "total_deductions": float(
+            money(record.total_deductions)
+        ),
+
+        "net_salary": float(
+            money(record.net_salary)
+        ),
+
         "status": record.status
     }
 
 
-def create_monthly_payroll(payload, db, status):
-    last_day = monthrange(payload.year, payload.month)[1]
+# =========================================
+# CREATE MONTHLY PAYROLL
+# =========================================
+
+def create_monthly_payroll(
+    payload,
+    db,
+    payroll_status
+):
+
+    last_day = monthrange(
+        payload.year,
+        payload.month
+    )[1]
 
     period_end = date(
         payload.year,
@@ -129,16 +301,23 @@ def create_monthly_payroll(payload, db, status):
     skipped_employees = []
 
     for employee in employees:
-        existing = db.query(Payroll).filter(
-            Payroll.employee_id == employee.id,
-            Payroll.month == payload.month,
-            Payroll.year == payload.year
-        ).first()
+
+        # Check duplicate payroll
+        existing = (
+            db.query(Payroll)
+            .filter(
+                Payroll.employee_id == employee.id,
+                Payroll.month == payload.month,
+                Payroll.year == payload.year
+            )
+            .first()
+        )
 
         if existing:
             skipped_employees.append(employee.id)
             continue
 
+        # Get employee's latest applicable salary structure
         salary = (
             db.query(SalaryStructure)
             .filter(
@@ -156,13 +335,27 @@ def create_monthly_payroll(payload, db, status):
             skipped_employees.append(employee.id)
             continue
 
-        basic = float(salary.basic_salary or 0)
-        hra = float(salary.hra or 0)
-        allowances = float(salary.other_allowances or 0)
+        basic = money(salary.basic_salary)
 
-        gross_salary = basic + hra + allowances
-        total_deductions = 0.0
-        net_salary = gross_salary - total_deductions
+        hra = money(salary.hra)
+
+        allowances = money(salary.other_allowances)
+
+        # Automatic deductions are zero until
+        # statutory deduction rules are configured.
+        salary_result = calculate_payroll_salary(
+            basic=basic,
+            hra=hra,
+            allowances=allowances,
+            bonus=0,
+            deductions=0
+        )
+
+        gross_salary = salary_result["gross_salary"]
+
+        total_deductions = salary_result["total_deductions"]
+
+        net_salary = salary_result["net_salary"]
 
         record = Payroll(
             employee_id=employee.id,
@@ -171,35 +364,55 @@ def create_monthly_payroll(payload, db, status):
             gross_salary=gross_salary,
             total_deductions=total_deductions,
             net_salary=net_salary,
-            status=status
+            status=payroll_status
         )
 
         db.add(record)
+
         created_records.append(employee.id)
 
     db.commit()
 
     return {
-        "message": f"Payroll {status.lower()} records created.",
+        "message": (
+            f"Payroll {payroll_status.lower()} records created."
+        ),
+
         "month": payload.month,
+
         "year": payload.year,
-        "status": status,
+
+        "status": payroll_status,
+
         "created_count": len(created_records),
+
         "skipped_count": len(skipped_employees),
+
         "created_employee_ids": created_records,
+
         "skipped_employee_ids": skipped_employees
     }
 
 
-# LIST PAYROLL
+# =========================================
+# LIST ALL PAYROLL RECORDS
+# =========================================
+
 @router.get("")
-def list_payroll(db: Session = Depends(get_db)):
+def list_payroll(
+    db: Session = Depends(get_db)
+):
+
     records = (
         db.query(Payroll, Employee)
-        .join(Employee, Payroll.employee_id == Employee.id)
+        .join(
+            Employee,
+            Payroll.employee_id == Employee.id
+        )
         .order_by(
             Payroll.year.desc(),
-            Payroll.month.desc()
+            Payroll.month.desc(),
+            Payroll.id.desc()
         )
         .all()
     )
@@ -212,13 +425,128 @@ def list_payroll(db: Session = Depends(get_db)):
     }
 
 
+# =========================================
+# CREATE MANUAL PAYROLL
+# =========================================
+
+@router.post("/manual")
+def create_manual_payroll(
+    payload: ManualPayrollRequest,
+    db: Session = Depends(get_db)
+):
+
+    try:
+
+        # Find employee
+        employee = (
+            db.query(Employee)
+            .filter(
+                Employee.id == payload.employee_id
+            )
+            .first()
+        )
+
+        if not employee:
+            raise HTTPException(
+                status_code=404,
+                detail="Employee not found."
+            )
+
+        # Check duplicate payroll
+        existing = (
+            db.query(Payroll)
+            .filter(
+                Payroll.employee_id == payload.employee_id,
+                Payroll.month == payload.month,
+                Payroll.year == payload.year
+            )
+            .first()
+        )
+
+        if existing:
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "Payroll already exists for this employee "
+                    "and month."
+                )
+            )
+
+        gross_salary = money(payload.gross_salary)
+
+        total_deductions = money(
+            payload.total_deductions
+        )
+
+        # Backend calculates net salary
+        salary_result = calculate_payroll_salary(
+            basic=gross_salary,
+            deductions=total_deductions
+        )
+
+        net_salary = salary_result["net_salary"]
+
+        record = Payroll(
+            employee_id=payload.employee_id,
+            month=payload.month,
+            year=payload.year,
+            gross_salary=gross_salary,
+            total_deductions=total_deductions,
+            net_salary=net_salary,
+            status="Draft"
+        )
+
+        db.add(record)
+
+        db.commit()
+
+        db.refresh(record)
+
+        return {
+            "message": "Manual payroll saved successfully.",
+
+            "item": payroll_response(
+                record,
+                employee
+            )
+        }
+
+    except HTTPException:
+        db.rollback()
+        raise
+
+    except IntegrityError:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "Payroll already exists for this employee "
+                "and month."
+            )
+        )
+
+    except SQLAlchemyError:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=500,
+            detail="Database error while saving manual payroll."
+        )
+
+
+# =========================================
 # CREATE DRAFT PAYROLL
+# =========================================
+
 @router.post("/draft")
 def create_draft_payroll(
     payload: PayrollRunRequest,
     db: Session = Depends(get_db)
 ):
+
     try:
+
         return create_monthly_payroll(
             payload,
             db,
@@ -231,26 +559,36 @@ def create_draft_payroll(
 
     except IntegrityError:
         db.rollback()
+
         raise HTTPException(
             status_code=409,
-            detail="Duplicate payroll record or database constraint error."
+            detail=(
+                "Duplicate payroll record or database "
+                "constraint error."
+            )
         )
 
     except SQLAlchemyError:
         db.rollback()
+
         raise HTTPException(
             status_code=500,
             detail="Database error while creating draft payroll."
         )
 
 
+# =========================================
 # RUN MONTHLY PAYROLL
+# =========================================
+
 @router.post("/run")
 def run_payroll(
     payload: PayrollRunRequest,
     db: Session = Depends(get_db)
 ):
+
     try:
+
         return create_monthly_payroll(
             payload,
             db,
@@ -263,40 +601,47 @@ def run_payroll(
 
     except IntegrityError:
         db.rollback()
+
         raise HTTPException(
             status_code=409,
-            detail="Duplicate payroll record or database constraint error."
+            detail=(
+                "Duplicate payroll record or database "
+                "constraint error."
+            )
         )
 
     except SQLAlchemyError:
         db.rollback()
+
         raise HTTPException(
             status_code=500,
             detail="Database error while processing payroll."
         )
 
 
-# UPDATE PAYROLL STATUS AND AUTOMATICALLY GENERATE PAYSLIP WHEN PAID
+# =========================================
+# UPDATE PAYROLL STATUS
+# GENERATE PAYSLIP WHEN PAID
+# =========================================
+
 @router.patch("/{payroll_id}/status")
 def update_payroll_status(
     payroll_id: int,
     payload: PayrollStatusRequest,
     db: Session = Depends(get_db)
 ):
+
     file_path = None
+    file_created = False
 
     try:
-        new_status = payload.status.strip().capitalize()
 
-        if new_status not in ["Draft", "Processed", "Paid"]:
-            raise HTTPException(
-                status_code=400,
-                detail="Status must be Draft, Processed or Paid."
-            )
-
+        # Find payroll record
         record = (
             db.query(Payroll)
-            .filter(Payroll.id == payroll_id)
+            .filter(
+                Payroll.id == payroll_id
+            )
             .first()
         )
 
@@ -306,28 +651,12 @@ def update_payroll_status(
                 detail="Payroll record not found."
             )
 
-        current_status = str(record.status or "").capitalize()
-
-        allowed_transitions = {
-            "Draft": ["Processed"],
-            "Processed": ["Paid"],
-            "Paid": []
-        }
-
-        if new_status not in allowed_transitions.get(
-            current_status, []
-        ):
-            raise HTTPException(
-                status_code=400,
-                detail=(
-                    f"Cannot change payroll from "
-                    f"{current_status} to {new_status}."
-                )
-            )
-
+        # Find employee
         employee = (
             db.query(Employee)
-            .filter(Employee.id == record.employee_id)
+            .filter(
+                Employee.id == record.employee_id
+            )
             .first()
         )
 
@@ -337,26 +666,60 @@ def update_payroll_status(
                 detail="Employee not found."
             )
 
-        record.status = new_status
+        old_status = record.status
+
+        new_status = payload.status
 
         payslip_id = None
-        payslip_generated = False
 
-        # Automatically generate payslip when payroll becomes Paid.
+        # Generate payslip when payroll becomes Paid
         if new_status == "Paid":
 
             existing_payslip = (
                 db.query(Payslip)
-                .filter(Payslip.payroll_id == record.id)
+                .filter(
+                    Payslip.payroll_id == record.id
+                )
                 .first()
             )
 
             if existing_payslip:
-                payslip_id = existing_payslip.id
+
+                # Reuse existing PDF if available
+                if (
+                    existing_payslip.pdf_path
+                    and os.path.isfile(
+                        existing_payslip.pdf_path
+                    )
+                ):
+                    payslip_id = existing_payslip.id
+
+                else:
+                    # Regenerate missing PDF
+                    file_path = (
+                        PDF_DIR / f"payslip_{record.id}.pdf"
+                    )
+
+                    file_created = True
+
+                    create_payslip_pdf(
+                        record,
+                        employee,
+                        file_path
+                    )
+
+                    existing_payslip.pdf_path = str(file_path)
+                    existing_payslip.generated_date = date.today()
+
+                    payslip_id = existing_payslip.id
 
             else:
-                file_name = f"payslip_{record.id}.pdf"
-                file_path = os.path.join(PDF_DIR, file_name)
+
+                file_path = (
+                    PDF_DIR / f"payslip_{record.id}.pdf"
+                )
+
+                file_created = True
 
                 create_payslip_pdf(
                     record,
@@ -366,33 +729,53 @@ def update_payroll_status(
 
                 payslip = Payslip(
                     payroll_id=record.id,
-                    pdf_path=file_path,
+                    pdf_path=str(file_path),
                     generated_date=date.today()
                 )
 
                 db.add(payslip)
+
                 db.flush()
 
                 payslip_id = payslip.id
-                payslip_generated = True
 
-        # Save payroll status and payslip record together.
+        # Update status
+        record.status = new_status
+
         db.commit()
+
         db.refresh(record)
+
+        # Fetch payslip ID after commit
+        payslip_record = (
+            db.query(Payslip)
+            .filter(
+                Payslip.payroll_id == record.id
+            )
+            .first()
+        )
+
+        if payslip_record:
+            payslip_id = payslip_record.id
 
         return {
             "message": (
-                "Payroll marked as Paid and payslip generated."
-                if payslip_generated
-                else (
-                    "Payroll marked as Paid. Existing payslip reused."
-                    if new_status == "Paid"
-                    else f"Payroll status updated to {new_status}."
-                )
+                f"Payroll status changed from "
+                f"{old_status} to {new_status}."
             ),
-            "item": payroll_response(record, employee),
-            "payslip_generated": payslip_generated,
+
+            "item": payroll_response(
+                record,
+                employee
+            ),
+
+            "payslip_generated": (
+                new_status == "Paid"
+                and payslip_id is not None
+            ),
+
             "payslip_id": payslip_id,
+
             "download_url": (
                 f"/api/payslips/{payslip_id}/download"
                 if payslip_id else None
@@ -403,28 +786,58 @@ def update_payroll_status(
         db.rollback()
         raise
 
+    except IntegrityError:
+        db.rollback()
+
+        if (
+            file_created
+            and file_path
+            and file_path.exists()
+        ):
+            file_path.unlink()
+
+        raise HTTPException(
+            status_code=409,
+            detail="Could not save payroll status due to a duplicate record."
+        )
+
     except Exception:
         db.rollback()
 
-        if file_path and os.path.exists(file_path):
-            os.remove(file_path)
+        if (
+            file_created
+            and file_path
+            and file_path.exists()
+        ):
+            file_path.unlink()
 
         raise HTTPException(
             status_code=500,
-            detail="Could not update payroll or generate payslip."
+            detail=(
+                "Could not update payroll or generate payslip."
+            )
         )
 
 
+# =========================================
 # GET ONE PAYROLL RECORD
+# =========================================
+
 @router.get("/{payroll_id}")
 def get_payroll(
     payroll_id: int,
     db: Session = Depends(get_db)
 ):
+
     result = (
         db.query(Payroll, Employee)
-        .join(Employee, Payroll.employee_id == Employee.id)
-        .filter(Payroll.id == payroll_id)
+        .join(
+            Employee,
+            Payroll.employee_id == Employee.id
+        )
+        .filter(
+            Payroll.id == payroll_id
+        )
         .first()
     )
 
@@ -436,4 +849,7 @@ def get_payroll(
 
     record, employee = result
 
-    return payroll_response(record, employee)
+    return payroll_response(
+        record,
+        employee
+    )

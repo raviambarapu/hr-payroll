@@ -1,0 +1,258 @@
+
+/* ==================================
+   EMPLOYEE PAGE BACKGROUND
+================================== */
+
+.employees-page {
+  min-height: 100vh;
+  padding: 32px;
+  box-sizing: border-box;
+
+  background: linear-gradient(
+    135deg,
+    #eee9ff 0%,
+    #eaf2ff 55%,
+    #dfeaff 100%
+  );
+}
+
+/* ==================================
+   PAGE HEADER
+================================== */
+
+.employees-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+.employees-header h1 {
+  color: #1e293b;
+  font-size: 28px;
+  margin: 8px 0;
+}
+
+.employees-header p {
+  color: #64748b;
+  margin: 0;
+}
+
+/* ==================================
+   ADD EMPLOYEE BUTTON
+================================== */
+
+.add-employee-button,
+.save-employee-button {
+  background: #315cf5;
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 0.2s ease;
+}
+
+.add-employee-button:hover,
+.save-employee-button:hover {
+  background: #2449d8;
+}
+
+/* ==================================
+   ERROR MESSAGE
+================================== */
+
+.employee-error {
+  background: #fee2e2;
+  color: #991b1b;
+  padding: 12px;
+  margin-top: 20px;
+  border-radius: 8px;
+}
+
+/* ==================================
+   ADD EMPLOYEE FORM
+================================== */
+
+.employee-form {
+  background: white;
+  padding: 24px;
+  border-radius: 12px;
+  margin-top: 25px;
+  box-shadow: 0 4px 15px rgba(31, 41, 55, 0.06);
+}
+
+.employee-form h2 {
+  color: #1e293b;
+  margin-top: 0;
+}
+
+.employee-form-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(220px, 1fr)
+  );
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.save-employee-button {
+  margin-top: 22px;
+  padding: 12px 24px;
+}
+
+/* ==================================
+   EMPLOYEE DIRECTORY
+================================== */
+
+.employee-directory {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  margin-top: 25px;
+  box-shadow: 0 4px 15px rgba(31, 41, 55, 0.06);
+}
+
+.employee-directory-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.employee-directory-header h2 {
+  color: #1e293b;
+  margin: 0;
+  font-size: 20px;
+}
+
+/* ==================================
+   EMPLOYEE TABLE
+================================== */
+
+.employee-table-container {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.employee-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.employee-table thead tr {
+  background: #edf2ff;
+}
+
+.employee-table th {
+  padding: 14px;
+  font-size: 13px;
+  color: #475569;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+}
+
+.employee-table td {
+  padding: 14px;
+  color: #334155;
+  border-bottom: 1px solid #eee;
+  font-size: 14px;
+}
+
+.employee-table tbody tr {
+  transition: background 0.2s ease;
+}
+
+.employee-table tbody tr:hover {
+  background: #f7f8ff;
+}
+
+/* ==================================
+   STATUS DROPDOWN
+================================== */
+
+.employee-status-select {
+  min-width: 112px;
+  padding: 7px 12px;
+  border-radius: 20px;
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.employee-status-select.status-active {
+  background: #dcfce7;
+  color: #15803d;
+  border-color: #bbf7d0;
+}
+
+.employee-status-select.status-inactive {
+  background: #fee2e2;
+  color: #b42318;
+  border-color: #fecaca;
+}
+
+.employee-status-select.status-other {
+  background: #fff0d9;
+  color: #a16207;
+  border-color: #fde2b7;
+}
+
+.employee-status-select:focus {
+  border-color: #315cf5;
+  box-shadow: 0 0 0 3px rgba(49, 92, 245, 0.12);
+}
+
+/* ==================================
+   DELETE BUTTON
+================================== */
+
+.delete-employee-button {
+  background: #fee2e2;
+  color: #b42318;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+
+.delete-employee-button:hover {
+  background: #fecaca;
+}
+
+/* ==================================
+   RESPONSIVE DESIGN
+================================== */
+
+@media (max-width: 768px) {
+  .employees-page {
+    padding: 18px;
+  }
+
+  .employees-header h1 {
+    font-size: 23px;
+  }
+
+  .employee-directory {
+    padding: 14px;
+  }
+
+  .employee-directory-header {
+    align-items: stretch;
+  }
+
+  .employee-directory-header input {
+    max-width: 100% !important;
+  }
+}

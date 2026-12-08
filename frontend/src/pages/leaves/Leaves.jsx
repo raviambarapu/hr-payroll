@@ -5,119 +5,227 @@ import "./Leaves.css";
 
 function Leaves() {
   const [employees, setEmployees] = useState([]);
+  const [leaveTypes, setLeaveTypes] = useState([]);
   const [leaves, setLeaves] = useState([]);
+
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [updatingId, setUpdatingId] = useState(null);
+
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   const [form, setForm] = useState({
     employee_id: "",
-    leave_type: "Casual Leave",
+    leave_type_id: "",
     start_date: "",
     end_date: "",
     reason: ""
   });
+
+  // =========================================
+  // LOAD DATA WHEN PAGE OPENS
+  // =========================================
 
   useEffect(() => {
     loadData();
   }, []);
 
   const loadData = async () => {
+    setLoading(true);
+    setError("");
+
     try {
-      const [employeeRes, leaveRes] = await Promise.all([
-        api.get("/employees"),
-        api.get("/leaves")
-      ]);
+      const [employeeRes, leaveRes, typeRes] =
+        await Promise.all([
+          api.get("/employees"),
+          api.get("/leaves"),
+          api.get("/leaves/types")
+        ]);
 
-      setEmployees(
-        Array.isArray(employeeRes.data)
-          ? employeeRes.data
-          : employeeRes.data.items || []
+      // Employees
+      const employeeData = Array.isArray(employeeRes.data)
+        ? employeeRes.data
+        : employeeRes.data?.items || [];
+
+      setEmployees(employeeData);
+
+      // Saved leave requests
+      setLeaves(leaveRes.data?.items || []);
+
+      // REAL leave types from PostgreSQL
+      const types = typeRes.data?.items || [];
+
+      setLeaveTypes(types);
+
+      if (types.length === 0) {
+        setError(
+          "No leave types found in the database. Please add leave types first."
+        );
+      }
+    } catch (err) {
+      console.error("Loading leave data failed:", err);
+
+      setError(
+        err.response?.data?.detail ||
+        "Unable to load leave information. Please check the backend."
       );
-
-      setLeaves(leaveRes.data.items || []);
-    } catch (error) {
-      console.error("Unable to load leave data:", error);
     } finally {
       setLoading(false);
     }
   };
 
-  // Handle form input changes
+  // =========================================
+  // HANDLE INPUT CHANGES
+  // =========================================
+
   const handleChange = (e) => {
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value
-    });
+    const { name, value } = e.target;
+
+    setForm((previous) => ({
+      ...previous,
+      [name]: value
+    }));
+
+    setError("");
+    setSuccess("");
   };
 
-  // Submit leave request (frontend preview)
-  const handleSubmit = (e) => {
+  // =========================================
+  // SUBMIT LEAVE REQUEST
+  // =========================================
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
+
+    setError("");
+    setSuccess("");
 
     if (
       !form.employee_id ||
+      !form.leave_type_id ||
       !form.start_date ||
       !form.end_date ||
       !form.reason.trim()
     ) {
-      alert("Please complete all fields.");
+      setError("Please complete all required fields.");
       return;
     }
 
     if (form.end_date < form.start_date) {
-      alert("End date cannot be before start date.");
+      setError("End date cannot be before start date.");
       return;
     }
 
-    const employee = employees.find(
-      (emp) => String(emp.id) === form.employee_id
+    // Confirm selected leave type exists in API data
+    const selectedType = leaveTypes.find(
+      (type) => Number(type.id) === Number(form.leave_type_id)
     );
 
-    const newLeave = {
-      id: Date.now(),
-      employee_id: Number(form.employee_id),
-      employee_name: employee
-        ? `${employee.first_name} ${employee.last_name}`
-        : "Employee",
-      leave_type: form.leave_type,
-      start_date: form.start_date,
-      end_date: form.end_date,
-      reason: form.reason,
-      status: "Pending"
-    };
+    if (!selectedType) {
+      setError(
+        "Invalid leave type. Please refresh the page and select again."
+      );
+      return;
+    }
 
-    setLeaves((previous) => [newLeave, ...previous]);
+    try {
+      setSubmitting(true);
 
-    setForm({
-      employee_id: "",
-      leave_type: "Casual Leave",
-      start_date: "",
-      end_date: "",
-      reason: ""
-    });
+      const payload = {
+        employee_id: Number(form.employee_id),
+        leave_type_id: Number(selectedType.id),
+        start_date: form.start_date,
+        end_date: form.end_date,
+        reason: form.reason.trim()
+      };
 
-    alert("Leave request added to the preview.");
+      const response = await api.post("/leaves", payload);
+
+      setSuccess(
+        response.data?.message ||
+        "Leave request submitted successfully."
+      );
+
+      setForm({
+        employee_id: "",
+        leave_type_id: "",
+        start_date: "",
+        end_date: "",
+        reason: ""
+      });
+
+      // Reload records from PostgreSQL
+      await loadData();
+
+      // Keep success message visible after reload
+      setSuccess(
+        response.data?.message ||
+        "Leave request submitted successfully."
+      );
+
+    } catch (err) {
+      console.error("Leave submission failed:", err);
+
+      setError(
+        err.response?.data?.detail ||
+        "Unable to submit leave request. Please try again."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
-  // Approve or reject leave request
-  const handleLeaveDecision = (leaveId, status) => {
+  // =========================================
+  // APPROVE OR REJECT LEAVE REQUEST
+  // =========================================
+
+  const handleLeaveDecision = async (leaveId, status) => {
     const confirmed = window.confirm(
       `Are you sure you want to ${status.toLowerCase()} this leave request?`
     );
 
     if (!confirmed) return;
 
-    setLeaves((previous) =>
-      previous.map((leave) =>
-        leave.id === leaveId
-          ? { ...leave, status: status }
-          : leave
-      )
-    );
+    setError("");
+    setSuccess("");
 
-    alert(`Leave request ${status.toLowerCase()} successfully.`);
+    try {
+      setUpdatingId(leaveId);
+
+      const response = await api.put(
+        `/leaves/${leaveId}/status`,
+        { status }
+      );
+
+      setSuccess(
+        response.data?.message ||
+        `Leave request ${status.toLowerCase()} successfully.`
+      );
+
+      await loadData();
+
+      setSuccess(
+        response.data?.message ||
+        `Leave request ${status.toLowerCase()} successfully.`
+      );
+
+    } catch (err) {
+      console.error("Leave status update failed:", err);
+
+      setError(
+        err.response?.data?.detail ||
+        "Unable to update leave status."
+      );
+    } finally {
+      setUpdatingId(null);
+    }
   };
 
-  // Summary calculations
+  // =========================================
+  // SUMMARY CALCULATIONS
+  // =========================================
+
   const pending = leaves.filter(
     (leave) => leave.status === "Pending"
   ).length;
@@ -130,19 +238,45 @@ function Leaves() {
     (leave) => leave.status === "Rejected"
   ).length;
 
+  // =========================================
+  // FRONTEND UI
+  // =========================================
+
   return (
     <div className="leaves-page">
 
-      {/* Page Heading */}
+      {/* PAGE HEADING */}
+
       <div className="leaves-heading">
         <div>
           <span className="page-eyebrow">TIME OFF</span>
+
           <h1>Leave Management</h1>
-          <p>Review leave requests and manage employee time off.</p>
+
+          <p>
+            Review leave requests and manage employee time off.
+          </p>
         </div>
       </div>
 
-      {/* Summary Cards */}
+      {/* SUCCESS MESSAGE */}
+
+      {success && (
+        <div className="attendance-message success">
+          {success}
+        </div>
+      )}
+
+      {/* ERROR MESSAGE */}
+
+      {error && (
+        <div className="attendance-message error">
+          {error}
+        </div>
+      )}
+
+      {/* SUMMARY CARDS */}
+
       <div className="leave-stats">
 
         <div className="leave-stat-card">
@@ -169,17 +303,23 @@ function Leaves() {
 
       <div className="leave-content">
 
-        {/* Apply Leave Form */}
+        {/* APPLY FOR LEAVE */}
+
         <section className="leave-form-card">
 
           <div className="section-heading">
             <h2>Apply for Leave</h2>
-            <p>Fill in the details to submit a leave request.</p>
+
+            <p>
+              Fill in the details to submit a leave request.
+            </p>
           </div>
 
           <form onSubmit={handleSubmit}>
 
             <div className="leave-form-grid">
+
+              {/* EMPLOYEE */}
 
               <div className="form-field">
                 <label>Employee Name *</label>
@@ -193,28 +333,48 @@ function Leaves() {
                   <option value="">Select employee</option>
 
                   {employees.map((employee) => (
-                    <option key={employee.id} value={employee.id}>
+                    <option
+                      key={employee.id}
+                      value={employee.id}
+                    >
                       {employee.first_name} {employee.last_name}
                     </option>
                   ))}
                 </select>
               </div>
 
+              {/* LEAVE TYPE */}
+
               <div className="form-field">
                 <label>Leave Type *</label>
 
                 <select
-                  name="leave_type"
-                  value={form.leave_type}
+                  name="leave_type_id"
+                  value={form.leave_type_id}
                   onChange={handleChange}
+                  required
+                  disabled={loading || leaveTypes.length === 0}
                 >
-                  <option>Casual Leave</option>
-                  <option>Sick Leave</option>
-                  <option>Annual Leave</option>
-                  <option>Unpaid Leave</option>
-                  <option>Emergency Leave</option>
+                  <option value="">
+                    {loading
+                      ? "Loading leave types..."
+                      : leaveTypes.length === 0
+                      ? "No leave types available"
+                      : "Select leave type"}
+                  </option>
+
+                  {leaveTypes.map((type) => (
+                    <option
+                      key={type.id}
+                      value={type.id}
+                    >
+                      {type.leave_name}
+                    </option>
+                  ))}
                 </select>
               </div>
+
+              {/* START DATE */}
 
               <div className="form-field">
                 <label>Start Date *</label>
@@ -227,6 +387,8 @@ function Leaves() {
                   required
                 />
               </div>
+
+              {/* END DATE */}
 
               <div className="form-field">
                 <label>End Date *</label>
@@ -241,6 +403,8 @@ function Leaves() {
                 />
               </div>
 
+              {/* REASON */}
+
               <div className="form-field full-width">
                 <label>Reason for Leave *</label>
 
@@ -250,6 +414,7 @@ function Leaves() {
                   onChange={handleChange}
                   placeholder="Enter reason for leave..."
                   rows="4"
+                  maxLength={500}
                   required
                 />
               </div>
@@ -259,30 +424,49 @@ function Leaves() {
             <button
               className="submit-leave-btn"
               type="submit"
+              disabled={
+                submitting ||
+                loading ||
+                leaveTypes.length === 0
+              }
             >
-              Submit Leave Request
+              {submitting
+                ? "Submitting..."
+                : "Submit Leave Request"}
             </button>
 
           </form>
+
         </section>
 
-        {/* Leave History */}
+        {/* LEAVE HISTORY */}
+
         <section className="leave-history-card">
 
           <div className="section-heading">
             <h2>Leave History</h2>
-            <p>Review and manage employee leave requests.</p>
+
+            <p>
+              Review and manage employee leave requests.
+            </p>
           </div>
 
           {loading ? (
+
             <div className="leave-empty">
               Loading leave records...
             </div>
+
           ) : leaves.length === 0 ? (
+
             <div className="leave-empty">
               <h3>No leave requests yet</h3>
-              <p>Submitted leave requests will appear here.</p>
+
+              <p>
+                Submitted leave requests will appear here.
+              </p>
             </div>
+
           ) : (
 
             <div className="leave-table-wrapper">
@@ -319,19 +503,16 @@ function Leaves() {
 
                       <td>{leave.reason}</td>
 
-                      {/* Status */}
                       <td>
                         <span
-                          className={`leave-status ${
-                            leave.status?.toLowerCase()
-                          }`}
+                          className={`leave-status ${leave.status?.toLowerCase()}`}
                         >
                           {leave.status}
                         </span>
                       </td>
 
-                      {/* Approve and Reject Buttons */}
                       <td>
+
                         {leave.status === "Pending" ? (
 
                           <div className="leave-actions">
@@ -339,6 +520,7 @@ function Leaves() {
                             <button
                               type="button"
                               className="approve-btn"
+                              disabled={updatingId === leave.id}
                               onClick={() =>
                                 handleLeaveDecision(
                                   leave.id,
@@ -346,12 +528,15 @@ function Leaves() {
                                 )
                               }
                             >
-                              ✓ Approve
+                              {updatingId === leave.id
+                                ? "Updating..."
+                                : "✓ Approve"}
                             </button>
 
                             <button
                               type="button"
                               className="reject-btn"
+                              disabled={updatingId === leave.id}
                               onClick={() =>
                                 handleLeaveDecision(
                                   leave.id,
@@ -359,7 +544,9 @@ function Leaves() {
                                 )
                               }
                             >
-                              ✕ Reject
+                              {updatingId === leave.id
+                                ? "Updating..."
+                                : "✕ Reject"}
                             </button>
 
                           </div>
@@ -373,6 +560,7 @@ function Leaves() {
                           </span>
 
                         )}
+
                       </td>
 
                     </tr>

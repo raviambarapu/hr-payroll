@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import "./Employees.css";
 
 const API_URL = "http://127.0.0.1:8000/api";
 
@@ -11,7 +12,7 @@ export default function Employees() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Store frontend-hidden employee IDs in browser storage
+  // Store frontend-hidden employee IDs
   const [hiddenEmployeeIds, setHiddenEmployeeIds] = useState(() => {
     try {
       return JSON.parse(
@@ -22,6 +23,7 @@ export default function Employees() {
     }
   });
 
+  // Employee form
   const [form, setForm] = useState({
     employee_code: "",
     first_name: "",
@@ -34,6 +36,7 @@ export default function Employees() {
     designation: ""
   });
 
+  // Load employees
   async function loadEmployees() {
     try {
       setLoading(true);
@@ -46,6 +49,7 @@ export default function Employees() {
       }
 
       const data = await response.json();
+
       const employeeList = Array.isArray(data)
         ? data
         : data.items || [];
@@ -58,12 +62,14 @@ export default function Employees() {
     }
   }
 
+  // Load departments
   async function loadDepartments() {
     try {
       const response = await fetch(`${API_URL}/departments`);
 
       if (response.ok) {
         const data = await response.json();
+
         setDepartments(
           Array.isArray(data) ? data : data.items || []
         );
@@ -78,7 +84,21 @@ export default function Employees() {
     loadDepartments();
   }, []);
 
-  // Delete employee from frontend only
+  // Change employee status in frontend
+  function handleStatusChange(employeeId, newStatus) {
+    setEmployees((previousEmployees) =>
+      previousEmployees.map((employee) =>
+        employee.id === employeeId
+          ? {
+              ...employee,
+              employment_status: newStatus
+            }
+          : employee
+      )
+    );
+  }
+
+  // Hide employee from frontend
   function handleDeleteEmployee(employeeId) {
     const confirmed = window.confirm(
       "Are you sure you want to remove this employee from the frontend?"
@@ -105,6 +125,7 @@ export default function Employees() {
     );
   }
 
+  // Handle form inputs
   function handleChange(e) {
     setForm({
       ...form,
@@ -112,6 +133,7 @@ export default function Employees() {
     });
   }
 
+  // Create employee
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
@@ -165,11 +187,12 @@ export default function Employees() {
     }
   }
 
-  // Hide employees selected for frontend deletion
+  // Hide selected employees
   const visibleEmployees = employees.filter(
     (employee) => !hiddenEmployeeIds.includes(employee.id)
   );
 
+  // Search employees
   const filteredEmployees = visibleEmployees.filter((employee) => {
     const searchText = search.toLowerCase();
 
@@ -177,10 +200,13 @@ export default function Employees() {
       employee.first_name?.toLowerCase().includes(searchText) ||
       employee.last_name?.toLowerCase().includes(searchText) ||
       employee.employee_code?.toLowerCase().includes(searchText) ||
-      employee.email?.toLowerCase().includes(searchText)
+      employee.email?.toLowerCase().includes(searchText) ||
+      employee.designation?.toLowerCase().includes(searchText) ||
+      employee.employment_status?.toLowerCase().includes(searchText)
     );
   });
 
+  // Input styles
   const inputStyle = {
     width: "100%",
     padding: "11px",
@@ -190,6 +216,7 @@ export default function Employees() {
     boxSizing: "border-box"
   };
 
+  // Label styles
   const labelStyle = {
     display: "block",
     marginBottom: "7px",
@@ -199,16 +226,10 @@ export default function Employees() {
   };
 
   return (
-    <div style={{ padding: "32px" }}>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: "15px"
-        }}
-      >
+    <div className="employees-page">
+
+      {/* EMPLOYEE HEADER */}
+      <div className="employees-header">
         <div>
           <span className="eyebrow">WORKFORCE</span>
           <h1>Employees</h1>
@@ -216,56 +237,30 @@ export default function Employees() {
         </div>
 
         <button
+          type="button"
           onClick={() => setShowForm(!showForm)}
-          style={{
-            background: "#315cf5",
-            color: "white",
-            border: "none",
-            padding: "12px 20px",
-            borderRadius: "8px",
-            cursor: "pointer",
-            fontWeight: "600"
-          }}
+          className="add-employee-button"
         >
           {showForm ? "Close Form" : "+ Add Employee"}
         </button>
       </div>
 
+      {/* ERROR MESSAGE */}
       {error && (
-        <div
-          style={{
-            background: "#fee2e2",
-            color: "#991b1b",
-            padding: "12px",
-            marginTop: "20px",
-            borderRadius: "8px"
-          }}
-        >
+        <div className="employee-error">
           {error}
         </div>
       )}
 
+      {/* ADD EMPLOYEE FORM */}
       {showForm && (
         <form
           onSubmit={handleSubmit}
-          style={{
-            background: "white",
-            padding: "24px",
-            borderRadius: "12px",
-            marginTop: "25px",
-            boxShadow: "0 2px 10px rgba(0,0,0,0.05)"
-          }}
+          className="employee-form"
         >
           <h2>Add New Employee</h2>
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-              gap: "18px",
-              marginTop: "20px"
-            }}
-          >
+          <div className="employee-form-grid">
             {[
               ["employee_code", "Employee Code", "EMP001"],
               ["first_name", "First Name", "First name"],
@@ -276,6 +271,7 @@ export default function Employees() {
             ].map(([name, label, placeholder]) => (
               <div key={name}>
                 <label style={labelStyle}>{label}</label>
+
                 <input
                   style={inputStyle}
                   name={name}
@@ -295,6 +291,7 @@ export default function Employees() {
 
             <div>
               <label style={labelStyle}>Joining Date</label>
+
               <input
                 style={inputStyle}
                 type="date"
@@ -306,6 +303,7 @@ export default function Employees() {
 
             <div>
               <label style={labelStyle}>Department</label>
+
               <select
                 style={inputStyle}
                 name="department_id"
@@ -313,8 +311,12 @@ export default function Employees() {
                 onChange={handleChange}
               >
                 <option value="">Select Department</option>
+
                 {departments.map((department) => (
-                  <option key={department.id} value={department.id}>
+                  <option
+                    key={department.id}
+                    value={department.id}
+                  >
                     {department.department_name}
                   </option>
                 ))}
@@ -323,6 +325,7 @@ export default function Employees() {
 
             <div>
               <label style={labelStyle}>Employment Status</label>
+
               <select
                 style={inputStyle}
                 name="employment_status"
@@ -338,39 +341,20 @@ export default function Employees() {
 
           <button
             type="submit"
-            style={{
-              marginTop: "22px",
-              padding: "12px 24px",
-              background: "#315cf5",
-              color: "white",
-              border: "none",
-              borderRadius: "8px",
-              cursor: "pointer"
-            }}
+            className="save-employee-button"
           >
             Save Employee
           </button>
         </form>
       )}
 
-      <div
-        style={{
-          background: "white",
-          padding: "20px",
-          borderRadius: "12px",
-          marginTop: "25px"
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            gap: "15px",
-            flexWrap: "wrap",
-            marginBottom: "20px"
-          }}
-        >
-          <h2>Employee Directory ({visibleEmployees.length})</h2>
+      {/* EMPLOYEE DIRECTORY */}
+      <div className="employee-directory">
+
+        <div className="employee-directory-header">
+          <h2>
+            Employee Directory ({visibleEmployees.length})
+          </h2>
 
           <input
             style={{
@@ -386,18 +370,15 @@ export default function Employees() {
         {loading ? (
           <p>Loading employees...</p>
         ) : filteredEmployees.length === 0 ? (
-          <p>No employees found. Click Add Employee to create your first record.</p>
+          <p>
+            No employees found. Click Add Employee to create your first record.
+          </p>
         ) : (
-          <div style={{ overflowX: "auto" }}>
-            <table
-              style={{
-                width: "100%",
-                borderCollapse: "collapse",
-                textAlign: "left"
-              }}
-            >
+          <div className="employee-table-container">
+            <table className="employee-table">
+
               <thead>
-                <tr style={{ background: "#f5f7fb" }}>
+                <tr>
                   {[
                     "Employee Code",
                     "Employee Name",
@@ -407,67 +388,71 @@ export default function Employees() {
                     "Status",
                     "Action"
                   ].map((heading) => (
-                    <th
-                      key={heading}
-                      style={{
-                        padding: "14px",
-                        fontSize: "13px",
-                        color: "#667085",
-                        borderBottom: "1px solid #eaecf0"
-                      }}
-                    >
-                      {heading}
-                    </th>
+                    <th key={heading}>{heading}</th>
                   ))}
                 </tr>
               </thead>
 
               <tbody>
-                {filteredEmployees.map((employee) => (
-                  <tr key={employee.id}>
-                    <td style={{ padding: "14px", borderBottom: "1px solid #eee" }}>
-                      {employee.employee_code}
-                    </td>
+                {filteredEmployees.map((employee) => {
+                  const status = employee.employment_status || "Active";
 
-                    <td style={{ padding: "14px", borderBottom: "1px solid #eee" }}>
-                      {employee.first_name} {employee.last_name}
-                    </td>
+                  return (
+                    <tr key={employee.id}>
+                      <td>{employee.employee_code}</td>
 
-                    <td style={{ padding: "14px", borderBottom: "1px solid #eee" }}>
-                      {employee.email}
-                    </td>
+                      <td>
+                        {employee.first_name} {employee.last_name}
+                      </td>
 
-                    <td style={{ padding: "14px", borderBottom: "1px solid #eee" }}>
-                      {employee.designation || "-"}
-                    </td>
+                      <td>{employee.email}</td>
 
-                    <td style={{ padding: "14px", borderBottom: "1px solid #eee" }}>
-                      {employee.department_id ?? "-"}
-                    </td>
+                      <td>{employee.designation || "-"}</td>
 
-                    <td style={{ padding: "14px", borderBottom: "1px solid #eee" }}>
-                      {employee.employment_status}
-                    </td>
+                      <td>{employee.department_id ?? "-"}</td>
 
-                    <td style={{ padding: "14px", borderBottom: "1px solid #eee" }}>
-                      <button
-                        onClick={() => handleDeleteEmployee(employee.id)}
-                        style={{
-                          background: "#fee2e2",
-                          color: "#b42318",
-                          border: "none",
-                          borderRadius: "6px",
-                          padding: "8px 12px",
-                          cursor: "pointer",
-                          fontWeight: "600"
-                        }}
-                      >
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                      {/* STATUS DROPDOWN */}
+                      <td>
+                        <select
+                          className={`employee-status-select ${
+                            status === "Active"
+                              ? "status-active"
+                              : status === "Inactive"
+                              ? "status-inactive"
+                              : "status-other"
+                          }`}
+                          value={status}
+                          onChange={(e) =>
+                            handleStatusChange(
+                              employee.id,
+                              e.target.value
+                            )
+                          }
+                          aria-label={`Status for ${employee.first_name} ${employee.last_name}`}
+                        >
+                          <option value="Active">Active</option>
+                          <option value="Inactive">Inactive</option>
+                          <option value="On Leave">On Leave</option>
+                        </select>
+                      </td>
+
+                      {/* DELETE BUTTON */}
+                      <td>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleDeleteEmployee(employee.id)
+                          }
+                          className="delete-employee-button"
+                        >
+                          Delete
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
+
             </table>
           </div>
         )}

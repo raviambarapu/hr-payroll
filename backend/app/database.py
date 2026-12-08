@@ -1,53 +1,102 @@
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 from app.config import settings
 
 
-# Get database URL from environment variables
-database_url = settings.database_url
+# ==========================================
+# DATABASE CONFIGURATION
+# ==========================================
+
+DATABASE_URL = settings.database_url
+
+if not DATABASE_URL:
+    raise ValueError("DATABASE_URL is not configured in the environment")
+
 
 # Convert PostgreSQL URL to Psycopg 3 driver
-if database_url.startswith("postgres://"):
-    database_url = database_url.replace(
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace(
         "postgres://",
         "postgresql+psycopg://",
         1
     )
-elif database_url.startswith("postgresql://"):
-    database_url = database_url.replace(
+
+elif DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace(
         "postgresql://",
         "postgresql+psycopg://",
         1
     )
 
 
-# Database engine
+# ==========================================
+# SQLALCHEMY ENGINE
+# ==========================================
+
 engine = create_engine(
-    database_url,
+    DATABASE_URL,
     pool_pre_ping=True,
     pool_recycle=300,
+    pool_size=5,
+    max_overflow=10,
+    echo=False,
 )
 
 
-# Database session
+# ==========================================
+# DATABASE SESSION
+# ==========================================
+
 SessionLocal = sessionmaker(
+    bind=engine,
     autocommit=False,
     autoflush=False,
-    bind=engine,
+    expire_on_commit=False,
 )
 
 
-# SQLAlchemy Base
+# ==========================================
+# SQLALCHEMY BASE
+# ==========================================
+
 Base = declarative_base()
 
 
-# Database dependency for FastAPI
+# ==========================================
+# DATABASE DEPENDENCY
+# ==========================================
+
 def get_db():
     db = SessionLocal()
 
     try:
         yield db
+
+    except Exception:
+        db.rollback()
+        raise
+
     finally:
         db.close()
+
+
+# ==========================================
+# DATABASE CONNECTION TEST
+# ==========================================
+
+def test_database_connection():
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+
+        print("Database connection successful!")
+
+        return True
+
+    except Exception as error:
+        print("Database connection failed!")
+        print(f"Error: {error}")
+
+        return False

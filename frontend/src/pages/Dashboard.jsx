@@ -1,716 +1,1123 @@
 
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
-  Users,
-  UserCheck,
-  CalendarDays,
-  Wallet,
-  RefreshCw,
-  CircleDollarSign,
-  FileText,
-  TrendingUp,
-  Clock3,
-  ArrowUpRight,
+  Users, Building2, UserCheck, CalendarDays, UserPlus,
+  Hourglass, CalendarCheck, Clock3, Wallet, FileText,
+  Folder, Package, ChartNoAxesCombined,
+  RefreshCw, ArrowRight, CheckCircle2, BriefcaseBusiness,
+  TrendingUp, XCircle
 } from "lucide-react";
-
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
+  Bar, BarChart, CartesianGrid, Cell, Pie, PieChart,
+  ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Line, LineChart, Area, AreaChart
 } from "recharts";
-
 import "./Dashboard.css";
 
 const API = "http://127.0.0.1:8000/api";
 
-const CHART_COLORS = ["#193B70", "#3C82C4"];
+const COLORS = [
+  "#7138e8", "#60a5fa", "#20c997", "#f59e0b",
+  "#ec4899", "#8b5cf6", "#14b8a6", "#f97316"
+];
 
-function getLocalDate() {
+const asArray = (value) => {
+  if (Array.isArray(value)) return value;
+  if (Array.isArray(value?.items)) return value.items;
+  if (Array.isArray(value?.records)) return value.records;
+  if (Array.isArray(value?.data)) return value.data;
+  return [];
+};
+
+const money = (value) =>
+  new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 0
+  }).format(Number(value || 0));
+
+const getDate = () => {
   const date = new Date();
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
-
   return `${year}-${month}-${day}`;
-}
+};
 
-function asArray(data) {
-  if (Array.isArray(data)) return data;
-  if (Array.isArray(data?.items)) return data.items;
-  if (Array.isArray(data?.records)) return data.records;
-  if (Array.isArray(data?.data)) return data.data;
-  return [];
-}
+const getMonthLabel = (date) =>
+  date.toLocaleDateString("en-IN", { month: "short" });
 
-function money(value) {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(Number(value || 0));
-}
-
-function getMonthName(month) {
-  return new Date(2026, Number(month) - 1, 1).toLocaleDateString(
-    "en-IN",
-    { month: "short" }
-  );
-}
+const getEmployeeName = (employee) =>
+  `${employee.first_name || ""} ${employee.last_name || ""}`.trim();
 
 async function getEndpoint(path) {
-  const response = await fetch(`${API}${path}`);
+  const token = localStorage.getItem("payflow_token");
+  const response = await fetch(`${API}${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {}
+  });
 
   if (!response.ok) {
-    throw new Error(
-      `Request failed: ${path} (${response.status})`
-    );
+    throw new Error(`${path}: ${response.status}`);
   }
 
   return response.json();
 }
 
-export default function Dashboard() {
-  const [selectedDate, setSelectedDate] = useState(getLocalDate());
+function readLocalDocuments() {
+  try {
+    const records = JSON.parse(
+      localStorage.getItem("payflow_documents") || "[]"
+    );
+    return Array.isArray(records) ? records : [];
+  } catch {
+    return [];
+  }
+}
 
-  const [data, setData] = useState({
-    summary: null,
-    attendance: [],
-    leaves: [],
-    payroll: [],
-    payslips: [],
-  });
+function MetricCard({ icon: Icon, title, value, subtitle, color }) {
+  return (
+    <article className={`pf-new-metric ${color}`}>
+      <div className="pf-new-metric-icon">
+        <Icon size={23} strokeWidth={2.2} />
+      </div>
+      <div className="pf-new-metric-copy">
+        <span>{title}</span>
+        <strong>{value}</strong>
+        {subtitle && <small>{subtitle}</small>}
+      </div>
+    </article>
+  );
+}
+
+function ModuleCard({ icon: Icon, title, value, subtitle, color, to, onClick }) {
+  return (
+    <button
+      type="button"
+      className={`pf-module-stat ${color}`}
+      onClick={() => onClick(to)}
+    >
+      <span className="pf-module-stat-icon">
+        <Icon size={22} />
+      </span>
+      <span className="pf-module-stat-copy">
+        <strong>{title}</strong>
+        <b>{value}</b>
+        <small>{subtitle}</small>
+      </span>
+    </button>
+  );
+}
+
+export default function Dashboard() {
+  const navigate = useNavigate();
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  async function loadDashboard(dateToLoad = selectedDate) {
+  // Selected dashboard date: defaults to today.
+  const [selectedDate, setSelectedDate] = useState(getDate());
+
+  const [data, setData] = useState({
+    employees: [],
+    departments: [],
+    attendance: [],
+    leaves: [],
+    payroll: [],
+    payslips: [],
+    recruitment: [],
+    timesheets: [],
+    assets: [],
+    performance: [],
+    documents: readLocalDocuments()
+  });
+
+  // ========================================
+  // LOAD DASHBOARD DATA
+  // ========================================
+
+  const loadDashboard = async () => {
     setLoading(true);
     setError("");
 
-    const results = await Promise.allSettled([
-      getEndpoint("/dashboard/summary"),
-      getEndpoint(`/attendance/date/${dateToLoad}`),
-      getEndpoint("/leaves"),
-      getEndpoint("/payroll"),
-      getEndpoint("/payslips"),
-    ]);
+    const paths = [
+      "/employees",
+      "/departments",
+      `/attendance/date/${selectedDate}`,
+      "/leaves",
+      "/payroll",
+      "/payslips",
+      "/recruitment",
+      "/timesheets",
+      "/assets",
+      "/performance"
+    ];
 
-    const [summary, attendance, leaves, payroll, payslips] =
-      results;
+    const results = await Promise.allSettled(
+      paths.map((path) => getEndpoint(path))
+    );
 
-    if (summary.status === "rejected") {
+    const values = results.map((result) =>
+      result.status === "fulfilled" ? asArray(result.value) : []
+    );
+
+    if (results.slice(0, 6).every((result) => result.status === "rejected")) {
       setError(
-        "Unable to load dashboard summary. Please check that your backend is running."
+        "Unable to load dashboard data. Please check your backend connection."
       );
     }
 
     setData({
-      summary:
-        summary.status === "fulfilled"
-          ? summary.value
-          : null,
-
-      attendance:
-        attendance.status === "fulfilled"
-          ? asArray(attendance.value)
-          : [],
-
-      leaves:
-        leaves.status === "fulfilled"
-          ? asArray(leaves.value)
-          : [],
-
-      payroll:
-        payroll.status === "fulfilled"
-          ? asArray(payroll.value)
-          : [],
-
-      payslips:
-        payslips.status === "fulfilled"
-          ? asArray(payslips.value)
-          : [],
+      employees: values[0],
+      departments: values[1],
+      attendance: values[2],
+      leaves: values[3],
+      payroll: values[4],
+      payslips: values[5],
+      recruitment: values[6],
+      timesheets: values[7],
+      assets: values[8],
+      performance: values[9],
+      documents: readLocalDocuments()
     });
 
     setLoading(false);
-  }
+  };
 
+  // Reload data whenever the selected date changes.
   useEffect(() => {
-    loadDashboard(getLocalDate());
-  }, []);
+    loadDashboard();
+  }, [selectedDate]);
 
-  const totalEmployees = Number(
-    data.summary?.total_employees || 0
-  );
+  // ========================================
+  // EMPLOYEE STATISTICS
+  // ========================================
 
-  const activeEmployees = Number(
-    data.summary?.active_employees || 0
-  );
+  const totalEmployees = data.employees.length;
 
-  const presentCount = data.attendance.filter(
-    (item) =>
-      String(item.status || "").toLowerCase() === "present"
+  const activeEmployees = data.employees.filter((item) =>
+    String(item.status || "active").toLowerCase() === "active"
   ).length;
 
-  const onLeaveCount = data.attendance.filter(
-    (item) =>
-      String(item.status || "").toLowerCase() === "on leave"
+  // ========================================
+  // ATTENDANCE STATISTICS
+  // ========================================
+
+  const presentToday = data.attendance.filter((item) =>
+    String(item.status || "").toLowerCase() === "present"
   ).length;
 
-  const pendingLeaves = data.leaves.filter(
-    (item) =>
-      String(item.status || "").toLowerCase() === "pending"
+  const onLeaveToday = data.attendance.filter((item) =>
+    ["on leave", "leave"].includes(
+      String(item.status || "").toLowerCase()
+    )
   ).length;
+
+  // ========================================
+  // LEAVE STATISTICS
+  // ========================================
+
+  const pendingLeaves = data.leaves.filter((item) =>
+    String(item.status || "").toLowerCase() === "pending"
+  ).length;
+
+  // ========================================
+  // DOCUMENT STATISTICS
+  // ========================================
+
+  const pendingDocuments = data.documents.filter((item) =>
+    String(item.status || "pending").toLowerCase() === "pending"
+  ).length;
+
+  const verifiedDocuments = data.documents.filter((item) =>
+    String(item.status || "").toLowerCase() === "verified"
+  ).length;
+
+  // ========================================
+  // PERFORMANCE STATISTICS
+  // ========================================
+
+  const pendingPerformance = data.performance.filter((item) =>
+    ["pending", "in progress", "draft"].includes(
+      String(item.status || "").toLowerCase()
+    )
+  ).length;
+
+  // ========================================
+  // RECRUITMENT STATISTICS
+  // ========================================
+
+  const pendingRecruitment = data.recruitment.filter((item) =>
+    ["pending", "shortlisting", "under review"].includes(
+      String(item.status || "").toLowerCase()
+    )
+  ).length;
+
+  // ========================================
+  // PAYROLL STATISTICS
+  // ========================================
 
   const totalGross = data.payroll.reduce(
-    (sum, item) =>
-      sum + Number(item.gross_salary || 0),
+    (sum, item) => sum + Number(item.gross_salary || 0),
     0
   );
 
-  const totalNet = data.payroll.reduce(
+  // ========================================
+  // TIMESHEET STATISTICS
+  // ========================================
+
+  const totalHours = data.timesheets.reduce(
     (sum, item) =>
-      sum + Number(item.net_salary || 0),
+      sum + Number(item.hours || item.total_hours || 0),
     0
   );
 
-  const totalDeductions = data.payroll.reduce(
-    (sum, item) =>
-      sum + Number(item.total_deductions || 0),
-    0
-  );
+  // ========================================
+  // ASSET STATISTICS
+  // ========================================
 
-  const salaryComposition = [
-    { name: "Net salary", value: totalNet },
-    { name: "Deductions", value: totalDeductions },
-  ].filter((item) => item.value > 0);
+  const totalAssets = data.assets.length;
+
+  // ========================================
+  // PAYSLIP PROGRESS
+  // ========================================
+
+  const payslipProgress = data.payroll.length
+    ? Math.min(
+        100,
+        Math.round(
+          (data.payslips.length / data.payroll.length) * 100
+        )
+      )
+    : 0;
+
+  // ========================================
+  // PENDING APPROVALS
+  // ========================================
+
+  const pendingApprovals =
+    pendingLeaves +
+    pendingDocuments +
+    pendingPerformance +
+    pendingRecruitment;
+
+  // ========================================
+  // DEPARTMENT DISTRIBUTION
+  // ========================================
+
+  const departmentData = useMemo(() => {
+    const counts = data.departments.map((department) => {
+      const name =
+        department.department_name ||
+        department.name ||
+        "Department";
+
+      const count = data.employees.filter(
+        (employee) =>
+          String(employee.department_id) ===
+          String(department.id)
+      ).length;
+
+      return { name, value: count };
+    });
+
+    const assigned = counts.reduce(
+      (sum, item) => sum + item.value,
+      0
+    );
+
+    const unassigned = Math.max(
+      0,
+      totalEmployees - assigned
+    );
+
+    if (unassigned) {
+      counts.push({ name: "Others", value: unassigned });
+    }
+
+    return counts.filter((item) => item.value > 0);
+  }, [data.departments, data.employees, totalEmployees]);
+
+  // ========================================
+  // DATE HELPER
+  // ========================================
+
+  function getDateFor(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+  }
+
+  // ========================================
+  // ATTENDANCE TREND
+  // ========================================
+
+  const attendanceTrend = useMemo(() => {
+    const days = [];
+
+    // Build the seven-day range ending on the selected date.
+    const endDate = new Date(`${selectedDate}T00:00:00`);
+
+    for (let offset = 6; offset >= 0; offset--) {
+      const date = new Date(endDate);
+      date.setDate(date.getDate() - offset);
+
+      const label = date.toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short"
+      });
+
+      const dayRecords = data.attendance.filter((item) => {
+        const rawDate = item.date || item.attendance_date || "";
+
+        return String(rawDate).slice(0, 10) === getDateFor(date);
+      });
+
+      const present = dayRecords.filter((item) =>
+        String(item.status || "").toLowerCase() === "present"
+      ).length;
+
+      const percent = dayRecords.length
+        ? Math.round((present / dayRecords.length) * 100)
+        : 0;
+
+      days.push({ day: label, attendance: percent });
+    }
+
+    return days;
+  }, [data.attendance, selectedDate]);
+
+  // ========================================
+  // PAYROLL TREND
+  // ========================================
 
   const payrollTrend = useMemo(() => {
-    const now = new Date();
     const months = [];
 
     for (let offset = 5; offset >= 0; offset--) {
-      const date = new Date(
-        now.getFullYear(),
-        now.getMonth() - offset,
-        1
-      );
+      const date = new Date(`${selectedDate}T00:00:00`);
+
+      date.setDate(1);
+      date.setMonth(date.getMonth() - offset);
 
       const month = date.getMonth() + 1;
       const year = date.getFullYear();
 
-      const records = data.payroll.filter(
-        (item) =>
+      const amount = data.payroll
+        .filter((item) =>
           Number(item.month) === month &&
           Number(item.year) === year
-      );
+        )
+        .reduce(
+          (sum, item) => sum + Number(item.gross_salary || 0),
+          0
+        );
 
       months.push({
-        month: date.toLocaleDateString("en-IN", {
-          month: "short",
-        }),
-
-        amount: records.reduce(
-          (sum, item) =>
-            sum + Number(item.gross_salary || 0),
-          0
-        ),
+        month: getMonthLabel(date),
+        amount
       });
     }
 
     return months;
-  }, [data.payroll]);
+  }, [data.payroll, selectedDate]);
 
-  const recentPayroll = [...data.payroll]
-    .sort(
-      (a, b) =>
-        Number(b.year || 0) - Number(a.year || 0) ||
-        Number(b.month || 0) - Number(a.month || 0)
-    )
-    .slice(0, 5);
+  // ========================================
+  // RECENT ACTIVITIES
+  // ========================================
 
-  const payslipCount = data.payslips.length;
-  const payrollCount = data.payroll.length;
+  const recentActivities = [
+    ...data.employees.slice(-1).map((item) => ({
+      icon: Users,
+      title: "New Employee Added",
+      description: `${
+        getEmployeeName(item) || "An employee"
+      } has been added to the employee list.`,
+      time: "Employee record"
+    })),
 
-  const payslipProgress =
-    payrollCount > 0
-      ? Math.min(
-          100,
-          Math.round((payslipCount / payrollCount) * 100)
-        )
-      : 0;
+    ...data.leaves.slice(-1).map((item) => ({
+      icon: CalendarDays,
+      title: "Leave Request",
+      description: `${
+        item.employee_name || item.employee || "An employee"
+      } submitted a leave request.`,
+      time: "Leave module"
+    })),
 
-  const selectedDateLabel = new Date(
+    ...data.payroll.slice(-1).map((item) => ({
+      icon: Wallet,
+      title: "Payroll Processed",
+      description: "A payroll record is available in the system.",
+      time: "Payroll module"
+    })),
+
+    ...data.documents.slice(-1).map((item) => ({
+      icon: Folder,
+      title: "Document Uploaded",
+      description: `${
+        item.employeeName || "An employee"
+      } uploaded ${item.name || "a document"}.`,
+      time: "Documents module"
+    }))
+  ].slice(0, 4);
+
+  // ========================================
+  // QUICK ACCESS LINKS
+  // ========================================
+
+  const quickLinks = [
+    {
+      title: "Employees",
+      icon: Users,
+      color: "purple",
+      to: "/employees"
+    },
+    {
+      title: "Recruitment",
+      icon: UserPlus,
+      color: "pink",
+      to: "/recruitment"
+    },
+    {
+      title: "Departments",
+      icon: Building2,
+      color: "blue",
+      to: "/departments"
+    },
+    {
+      title: "Attendance",
+      icon: CalendarCheck,
+      color: "green",
+      to: "/attendance"
+    },
+    {
+      title: "Timesheet",
+      icon: Clock3,
+      color: "violet",
+      to: "/timesheet"
+    },
+    {
+      title: "Leaves",
+      icon: CalendarDays,
+      color: "yellow",
+      to: "/leaves"
+    },
+    {
+      title: "Payroll",
+      icon: Wallet,
+      color: "green",
+      to: "/payroll"
+    },
+    {
+      title: "Payslips",
+      icon: FileText,
+      color: "blue",
+      to: "/payslips"
+    },
+    {
+      title: "Documents",
+      icon: Folder,
+      color: "pink",
+      to: "/documents"
+    },
+    {
+      title: "Assets",
+      icon: Package,
+      color: "violet",
+      to: "/assets-inventory"
+    },
+    {
+      title: "Performance",
+      icon: ChartNoAxesCombined,
+      color: "teal",
+      to: "/performance"
+    },
+    {
+      title: "Reports",
+      icon: TrendingUp,
+      color: "purple",
+      to: "/reports"
+    }
+  ];
+
+  // ========================================
+  // MODULE STATISTICS
+  // ========================================
+
+  const moduleStats = [
+    {
+      title: "Attendance",
+      value: data.attendance.length
+        ? `${Math.round(
+            (presentToday / data.attendance.length) * 100
+          )}%`
+        : "—",
+      subtitle: "Present on Selected Date",
+      icon: CalendarCheck,
+      color: "purple",
+      to: "/attendance"
+    },
+    {
+      title: "Timesheets",
+      value: totalHours || "—",
+      subtitle: "Hours This Week",
+      icon: Clock3,
+      color: "blue",
+      to: "/timesheet"
+    },
+    {
+      title: "Leaves",
+      value: pendingLeaves,
+      subtitle: "Pending Requests",
+      icon: CalendarDays,
+      color: "yellow",
+      to: "/leaves"
+    },
+    {
+      title: "Payroll",
+      value: money(totalGross),
+      subtitle: "Current Month Gross",
+      icon: Wallet,
+      color: "green",
+      to: "/payroll"
+    },
+    {
+      title: "Payslips",
+      value: `${payslipProgress}%`,
+      subtitle: "Generated",
+      icon: FileText,
+      color: "blue",
+      to: "/payslips"
+    },
+    {
+      title: "Documents",
+      value: pendingDocuments,
+      subtitle: "Pending Verification",
+      icon: Folder,
+      color: "pink",
+      to: "/documents"
+    },
+    {
+      title: "Assets",
+      value: totalAssets,
+      subtitle: "Total Assets",
+      icon: Package,
+      color: "violet",
+      to: "/assets-inventory"
+    },
+    {
+      title: "Performance",
+      value: pendingPerformance,
+      subtitle: "Reviews Pending",
+      icon: ChartNoAxesCombined,
+      color: "teal",
+      to: "/performance"
+    }
+  ];
+
+  // ========================================
+  // SELECTED DATE DISPLAY
+  // ========================================
+
+  const dateLabel = new Date(
     `${selectedDate}T00:00:00`
   ).toLocaleDateString("en-IN", {
     weekday: "long",
     day: "numeric",
     month: "long",
-    year: "numeric",
+    year: "numeric"
   });
 
-  function handleDateChange(event) {
-    const newDate = event.target.value;
-
-    if (!newDate) return;
-
-    setSelectedDate(newDate);
-    loadDashboard(newDate);
-  }
+  // ========================================
+  // DASHBOARD UI
+  // ========================================
 
   return (
-    <main className="pf-dashboard">
+    <main className="pf-dashboard-new">
 
-      {/* NAVY HEADER */}
+      {/* Dashboard heading only. Global controls stay in MainLayout. */}
 
-      <section className="pf-hero">
-        <div className="pf-hero-content">
-          <span className="pf-hero-eyebrow">
-            PAYFLOW WORKSPACE
-          </span>
-
+      <header className="pf-dashboard-topbar">
+        <div>
+          <span>PAYFLOW WORKSPACE</span>
           <h1>Dashboard</h1>
-
-          <p>
-            Your workforce, attendance and payroll overview
-            in one place.
-          </p>
-
-          <div className="pf-hero-date">
-            <CalendarDays size={16} />
-            <span>{selectedDateLabel}</span>
-          </div>
         </div>
+      </header>
 
-        <div className="pf-hero-actions">
-          <label className="pf-date-picker">
+      <section className="pf-dashboard-content">
+
+        {/* WELCOME BANNER AND DATE PICKER */}
+
+        <section className="pf-welcome-banner">
+          <div>
+            <h2>Welcome back, Rukmini Vasanth 👋</h2>
+            <p>
+              Here's your complete HR & Payroll overview.
+              Manage your people, payroll, and operations in one place.
+            </p>
+          </div>
+
+          <label
+            className="pf-welcome-date"
+            title="Select dashboard date"
+          >
+            <CalendarDays size={17} />
+
             <input
               type="date"
               value={selectedDate}
-              onChange={handleDateChange}
+              max={getDate()}
+              onChange={(event) => {
+                if (event.target.value) {
+                  setSelectedDate(event.target.value);
+                }
+              }}
               aria-label="Select dashboard date"
+              style={{
+                width: "145px",
+                border: "none",
+                outline: "none",
+                background: "transparent",
+                color: "inherit",
+                font: "inherit",
+                fontWeight: 750,
+                cursor: "pointer"
+              }}
             />
           </label>
 
-          <button
-            className="pf-refresh-button"
-            type="button"
-            onClick={() => loadDashboard(selectedDate)}
-            disabled={loading}
-          >
-            <RefreshCw
-              size={15}
-              className={loading ? "pf-spinning" : ""}
+          <div className="pf-welcome-art">
+            <ChartNoAxesCombined size={72} />
+            <Users size={30} />
+          </div>
+        </section>
+
+        {error && (
+          <div className="pf-dashboard-error">
+            <XCircle size={17} />
+            {error}
+          </div>
+        )}
+
+        {/* KPI CARDS */}
+
+        <section className="pf-dashboard-kpis">
+          <MetricCard
+            icon={Users}
+            title="Total Employees"
+            value={loading ? "—" : totalEmployees}
+            color="purple"
+          />
+
+          <MetricCard
+            icon={Building2}
+            title="Departments"
+            value={loading ? "—" : data.departments.length}
+            color="blue"
+          />
+
+          <MetricCard
+            icon={CheckCircle2}
+            title="Active Employees"
+            value={loading ? "—" : activeEmployees}
+            color="green"
+          />
+
+          <MetricCard
+            icon={CalendarDays}
+            title="On Leave (Selected Date)"
+            value={loading ? "—" : onLeaveToday}
+            color="yellow"
+          />
+
+          <MetricCard
+            icon={UserPlus}
+            title="New Recruits"
+            value={loading ? "—" : data.recruitment.length}
+            color="pink"
+          />
+
+          <MetricCard
+            icon={Hourglass}
+            title="Pending Approvals"
+            value={loading ? "—" : pendingApprovals}
+            color="violet"
+          />
+        </section>
+
+        {/* MODULE STATISTICS */}
+
+        <section className="pf-dashboard-module-stats">
+          {moduleStats.map((item) => (
+            <ModuleCard
+              key={item.title}
+              {...item}
+              onClick={navigate}
             />
-            Refresh
-          </button>
-        </div>
-      </section>
+          ))}
+        </section>
 
-      {error && (
-        <div className="pf-dashboard-error">
-          {error}
-        </div>
-      )}
+        {/* DASHBOARD CHARTS */}
 
-      {/* KPI CARDS */}
+        <section className="pf-dashboard-charts">
 
-      <section className="pf-kpi-grid">
+          {/* DEPARTMENT DISTRIBUTION */}
 
-        <article className="pf-kpi-card pf-kpi-navy">
-          <div className="pf-kpi-top">
-            <span>Total Employees</span>
-            <span className="pf-kpi-icon">
-              <Users size={20} />
-            </span>
-          </div>
+          <article className="pf-dashboard-panel pf-department-panel">
+            <h3>Employee Distribution by Department</h3>
 
-          <strong>{loading ? "—" : totalEmployees}</strong>
+            {departmentData.length ? (
+              <div className="pf-department-chart">
 
-          <small>{activeEmployees} active employees</small>
-        </article>
+                <div className="pf-department-donut">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={departmentData}
+                        dataKey="value"
+                        nameKey="name"
+                        innerRadius="62%"
+                        outerRadius="92%"
+                        paddingAngle={2}
+                      >
+                        {departmentData.map((item, index) => (
+                          <Cell
+                            key={item.name}
+                            fill={COLORS[index % COLORS.length]}
+                          />
+                        ))}
+                      </Pie>
+                      <Tooltip />
+                    </PieChart>
+                  </ResponsiveContainer>
 
-        <article className="pf-kpi-card pf-kpi-blue">
-          <div className="pf-kpi-top">
-            <span>Present on Selected Date</span>
-            <span className="pf-kpi-icon">
-              <UserCheck size={20} />
-            </span>
-          </div>
-
-          <strong>{loading ? "—" : presentCount}</strong>
-
-          <small>Attendance records for selected date</small>
-        </article>
-
-        <article className="pf-kpi-card pf-kpi-slate">
-          <div className="pf-kpi-top">
-            <span>Pending Leave Requests</span>
-            <span className="pf-kpi-icon">
-              <CalendarDays size={20} />
-            </span>
-          </div>
-
-          <strong>{loading ? "—" : pendingLeaves}</strong>
-
-          <small>{onLeaveCount} on leave on selected date</small>
-        </article>
-
-        <article className="pf-kpi-card pf-kpi-deep">
-          <div className="pf-kpi-top">
-            <span>Total Gross Payroll</span>
-            <span className="pf-kpi-icon">
-              <Wallet size={20} />
-            </span>
-          </div>
-
-          <strong>{loading ? "—" : money(totalGross)}</strong>
-
-          <small>Across available payroll records</small>
-        </article>
-
-      </section>
-
-      {/* ANALYTICS */}
-
-      <section className="pf-dashboard-main-grid">
-
-        <article className="pf-panel">
-
-          <div className="pf-panel-heading">
-            <div>
-              <span className="pf-section-label">
-                FINANCIAL ANALYTICS
-              </span>
-
-              <h2>Salary Cost Summary</h2>
-
-              <p>
-                Net salary and deductions from processed payroll.
-              </p>
-            </div>
-
-            <span className="pf-panel-tag">All records</span>
-          </div>
-
-          {salaryComposition.length > 0 ? (
-            <div className="pf-salary-chart-layout">
-
-              <div className="pf-donut-wrap">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={salaryComposition}
-                      dataKey="value"
-                      nameKey="name"
-                      innerRadius="64%"
-                      outerRadius="88%"
-                      paddingAngle={3}
-                    >
-                      {salaryComposition.map((item, index) => (
-                        <Cell
-                          key={item.name}
-                          fill={CHART_COLORS[index]}
-                        />
-                      ))}
-                    </Pie>
-
-                    <Tooltip
-                      formatter={(value) => money(value)}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-
-                <div className="pf-donut-center">
-                  <small>Gross payroll</small>
-                  <strong>{money(totalGross)}</strong>
-                </div>
-              </div>
-
-              <div className="pf-salary-legend">
-                {salaryComposition.map((item, index) => (
-                  <div className="pf-legend-row" key={item.name}>
-                    <span
-                      className="pf-legend-dot"
-                      style={{
-                        background: CHART_COLORS[index],
-                      }}
-                    />
-
-                    <div>
-                      <span>{item.name}</span>
-                      <strong>{money(item.value)}</strong>
-                    </div>
+                  <div className="pf-donut-label">
+                    <strong>{totalEmployees}</strong>
+                    <span>Employees</span>
                   </div>
-                ))}
-              </div>
-
-            </div>
-          ) : (
-            <div className="pf-chart-empty">
-              <CircleDollarSign size={34} />
-              <strong>No payroll data yet</strong>
-              <span>
-                Process payroll to see the salary cost breakdown.
-              </span>
-            </div>
-          )}
-
-        </article>
-
-        {/* PAYSLIP PROGRESS */}
-
-        <article className="pf-panel pf-progress-panel">
-
-          <div className="pf-panel-heading">
-            <div>
-              <span className="pf-section-label">
-                PAY DOCUMENTS
-              </span>
-
-              <h2>Payslip Progress</h2>
-
-              <p>
-                Generated payslips compared with payroll records.
-              </p>
-            </div>
-          </div>
-
-          {payrollCount > 0 ? (
-            <>
-              <div
-                className="pf-progress-ring"
-                style={{
-                  "--progress": `${payslipProgress}%`,
-                }}
-              >
-                <div>
-                  <strong>{payslipProgress}%</strong>
-                  <span>Generated</span>
-                </div>
-              </div>
-
-              <div className="pf-progress-stats">
-                <div>
-                  <strong>{payslipCount}</strong>
-                  <span>Generated</span>
                 </div>
 
-                <div>
-                  <strong>
-                    {Math.max(0, payrollCount - payslipCount)}
-                  </strong>
-                  <span>Remaining</span>
-                </div>
-
-                <div>
-                  <strong>{payrollCount}</strong>
-                  <span>Payroll records</span>
-                </div>
-              </div>
-            </>
-          ) : (
-            <div className="pf-chart-empty pf-progress-empty">
-              <FileText size={34} />
-              <strong>No payroll processed</strong>
-              <span>
-                Payslip progress will appear after payroll records
-                are created.
-              </span>
-            </div>
-          )}
-
-        </article>
-
-      </section>
-
-      {/* PAYROLL HISTORY */}
-
-      <section className="pf-dashboard-bottom-grid">
-
-        <article className="pf-panel">
-
-          <div className="pf-panel-heading">
-            <div>
-              <span className="pf-section-label">
-                PAYROLL ACTIVITY
-              </span>
-
-              <h2>Recent Payroll Records</h2>
-
-              <p>
-                Latest available employee payroll records.
-              </p>
-            </div>
-          </div>
-
-          {recentPayroll.length > 0 ? (
-            <div className="pf-table-scroll">
-              <table className="pf-dashboard-table">
-                <thead>
-                  <tr>
-                    <th>PERIOD</th>
-                    <th>EMPLOYEE ID</th>
-                    <th>GROSS SALARY</th>
-                    <th>NET PAY</th>
-                    <th>STATUS</th>
-                  </tr>
-                </thead>
-
-                <tbody>
-                  {recentPayroll.map((item, index) => (
-                    <tr
-                      key={
-                        item.id ||
-                        `${item.employee_id}-${index}`
-                      }
-                    >
-                      <td>
-                        {item.month && item.year
-                          ? `${getMonthName(item.month)} ${item.year}`
-                          : "—"}
-                      </td>
-
-                      <td>{item.employee_id ?? "—"}</td>
-
-                      <td>{money(item.gross_salary)}</td>
-
-                      <td className="pf-table-net">
-                        {money(item.net_salary)}
-                      </td>
-
-                      <td>
-                        <span className="pf-status">
-                          {item.status || "Recorded"}
-                        </span>
-                      </td>
-                    </tr>
+                <div className="pf-department-legend">
+                  {departmentData.map((item, index) => (
+                    <div key={item.name}>
+                      <i
+                        style={{
+                          background: COLORS[index % COLORS.length]
+                        }}
+                      />
+                      <span>{item.name}</span>
+                      <b>{item.value}</b>
+                    </div>
                   ))}
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <div className="pf-inline-empty">
-              <Clock3 size={24} />
-              <span>No payroll records available yet.</span>
-            </div>
-          )}
+                </div>
 
-        </article>
+              </div>
+            ) : (
+              <div className="pf-dashboard-empty">
+                No department data available.
+              </div>
+            )}
+          </article>
 
-        {/* MONTHLY TREND */}
+          {/* ATTENDANCE TREND */}
 
-        <article className="pf-panel">
+          <article className="pf-dashboard-panel">
+            <div className="pf-panel-title-row">
+              <h3>Attendance Trend (7 Days Ending Selected Date)</h3>
 
-          <div className="pf-panel-heading">
-            <div>
-              <span className="pf-section-label">
-                PAYROLL ANALYTICS
+              <span className="pf-chart-pill">
+                {data.attendance.length
+                  ? `${Math.round(
+                      (presentToday / data.attendance.length) * 100
+                    )}% Selected Date`
+                  : "No data"}
               </span>
-
-              <h2>Monthly Payroll Trend</h2>
-
-              <p>
-                Gross payroll across the last six months.
-              </p>
             </div>
-          </div>
 
-          {payrollTrend.some((item) => item.amount > 0) ? (
-            <div className="pf-trend-chart">
+            <div className="pf-line-chart">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={attendanceTrend}>
+                  <defs>
+                    <linearGradient
+                      id="attendanceFill"
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="1"
+                    >
+                      <stop
+                        offset="0%"
+                        stopColor="#7138e8"
+                        stopOpacity={0.25}
+                      />
+                      <stop
+                        offset="100%"
+                        stopColor="#7138e8"
+                        stopOpacity={0.02}
+                      />
+                    </linearGradient>
+                  </defs>
+
+                  <CartesianGrid
+                    stroke="#edf0f7"
+                    vertical={false}
+                  />
+
+                  <XAxis
+                    dataKey="day"
+                    tick={{ fontSize: 10, fill: "#64748b" }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+
+                  <YAxis
+                    domain={[0, 100]}
+                    tickFormatter={(value) => `${value}%`}
+                    tick={{ fontSize: 10, fill: "#64748b" }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+
+                  <Tooltip formatter={(value) => `${value}%`} />
+
+                  <Area
+                    type="monotone"
+                    dataKey="attendance"
+                    stroke="#7138e8"
+                    strokeWidth={3}
+                    fill="url(#attendanceFill)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </article>
+
+          {/* PAYROLL TREND */}
+
+          <article className="pf-dashboard-panel">
+            <div className="pf-panel-title-row">
+              <h3>Payroll Trend (6 Months)</h3>
+              <span className="pf-chart-pill">
+                {money(totalGross)}
+              </span>
+            </div>
+
+            <div className="pf-line-chart">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={payrollTrend}
                   margin={{
-                    top: 12,
-                    right: 5,
-                    left: 0,
-                    bottom: 0,
+                    top: 8,
+                    right: 4,
+                    left: -12,
+                    bottom: 0
                   }}
                 >
                   <CartesianGrid
-                    stroke="#e9eef5"
-                    strokeDasharray="3 3"
+                    stroke="#edf0f7"
                     vertical={false}
                   />
 
                   <XAxis
                     dataKey="month"
+                    tick={{ fontSize: 10, fill: "#64748b" }}
                     axisLine={false}
                     tickLine={false}
-                    tick={{
-                      fill: "#64748b",
-                      fontSize: 11,
-                    }}
                   />
 
                   <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{
-                      fill: "#64748b",
-                      fontSize: 10,
-                    }}
                     tickFormatter={(value) =>
                       value >= 100000
-                        ? `₹${(value / 100000).toFixed(1)}L`
-                        : `₹${value}`
+                        ? `${(value / 100000).toFixed(1)}L`
+                        : value
                     }
-                    width={55}
+                    tick={{ fontSize: 10, fill: "#64748b" }}
+                    axisLine={false}
+                    tickLine={false}
                   />
 
-                  <Tooltip
-                    formatter={(value) => money(value)}
-                  />
+                  <Tooltip formatter={(value) => money(value)} />
 
                   <Bar
                     dataKey="amount"
-                    name="Gross payroll"
-                    fill="#193B70"
+                    fill="#7138e8"
                     radius={[5, 5, 0, 0]}
-                    maxBarSize={35}
+                    maxBarSize={38}
                   />
                 </BarChart>
               </ResponsiveContainer>
             </div>
-          ) : (
-            <div className="pf-chart-empty pf-trend-empty">
-              <TrendingUp size={34} />
-              <strong>No trend data available</strong>
-              <span>
-                Monthly payroll totals will appear after payroll
-                is processed.
-              </span>
+          </article>
+
+        </section>
+
+        {/* BOTTOM DASHBOARD SECTIONS */}
+
+        <section className="pf-dashboard-bottom">
+
+          {/* RECENT ACTIVITIES */}
+
+          <article className="pf-dashboard-panel pf-activities-panel">
+            <div className="pf-panel-title-row">
+              <h3>Recent Activities</h3>
+
+              <button
+                type="button"
+                onClick={() => navigate("/reports")}
+              >
+                View All
+                <ArrowRight size={15} />
+              </button>
             </div>
-          )}
 
-        </article>
+            {recentActivities.length ? (
+              recentActivities.map((item, index) => {
+                const Icon = item.icon;
 
-      </section>
+                return (
+                  <div
+                    className="pf-activity-row"
+                    key={`${item.title}-${index}`}
+                  >
+                    <span className={`pf-activity-icon tone-${index}`}>
+                      <Icon size={19} />
+                    </span>
 
-      {/* FOOTER */}
+                    <div>
+                      <strong>{item.title}</strong>
+                      <p>{item.description}</p>
+                    </div>
 
-      <footer className="pf-dashboard-footer">
-        <div>
-          <span className="pf-footer-icon">
-            <ArrowUpRight size={18} />
+                    <small>{item.time}</small>
+                  </div>
+                );
+              })
+            ) : (
+              <div className="pf-dashboard-empty">
+                Recent activities will appear here.
+              </div>
+            )}
+          </article>
+
+          {/* PENDING ACTIONS */}
+
+          <article className="pf-dashboard-panel pf-pending-panel">
+            <div className="pf-panel-title-row">
+              <h3>Pending Actions</h3>
+
+              <button
+                type="button"
+                onClick={() => navigate("/reports")}
+              >
+                View All
+                <ArrowRight size={15} />
+              </button>
+            </div>
+
+            {[
+              {
+                title: "Leave Requests Awaiting Approval",
+                count: pendingLeaves,
+                icon: CalendarDays,
+                to: "/leaves",
+                color: "purple"
+              },
+              {
+                title: "Documents Pending Verification",
+                count: pendingDocuments,
+                icon: Folder,
+                to: "/documents",
+                color: "blue"
+              },
+              {
+                title: "Performance Reviews Pending",
+                count: pendingPerformance,
+                icon: ChartNoAxesCombined,
+                to: "/performance",
+                color: "yellow"
+              },
+              {
+                title: "Recruitment Shortlisting Pending",
+                count: pendingRecruitment,
+                icon: UserPlus,
+                to: "/recruitment",
+                color: "pink"
+              }
+            ].map((item) => {
+              const Icon = item.icon;
+
+              return (
+                <button
+                  className="pf-pending-row"
+                  key={item.title}
+                  onClick={() => navigate(item.to)}
+                  type="button"
+                >
+                  <span className={`pf-pending-icon ${item.color}`}>
+                    <Icon size={18} />
+                  </span>
+
+                  <strong>
+                    {item.count} {item.title}
+                  </strong>
+
+                  <ArrowRight size={16} />
+                </button>
+              );
+            })}
+          </article>
+
+          {/* QUICK ACCESS */}
+
+          <article className="pf-dashboard-panel pf-quick-panel">
+            <h3>Quick Access</h3>
+
+            <div className="pf-quick-grid">
+              {quickLinks.map((item) => {
+                const Icon = item.icon;
+
+                return (
+                  <button
+                    key={item.title}
+                    className={`pf-quick-link ${item.color}`}
+                    onClick={() => navigate(item.to)}
+                    type="button"
+                  >
+                    <Icon size={24} />
+                    <span>{item.title}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </article>
+
+        </section>
+
+        {/* DASHBOARD FOOTER */}
+
+        <footer className="pf-dashboard-footer">
+          <span>
+            <strong>PayFlow HR & Payroll</strong>
+            <small>Your workforce management overview.</small>
           </span>
 
-          <div>
-            <strong>PayFlow HR & Payroll</strong>
-            <p>Your workforce management overview.</p>
-          </div>
-        </div>
+          <button
+            type="button"
+            onClick={loadDashboard}
+            disabled={loading}
+          >
+            <RefreshCw
+              size={15}
+              className={loading ? "pf-refresh-spin" : ""}
+            />
+            Refresh dashboard
+          </button>
+        </footer>
 
-        <span>Data shown is based on available records.</span>
-      </footer>
-
+      </section>
     </main>
   );
 }

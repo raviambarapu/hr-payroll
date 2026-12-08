@@ -1,10 +1,35 @@
 
 import React, { useEffect, useMemo, useState } from "react";
+import {
+  PieChart,
+  Pie,
+  Cell,
+  Tooltip,
+  Legend,
+  ResponsiveContainer
+} from "recharts";
+
 import api from "../../services/api";
 import "./Reports.css";
 
+const DEPARTMENT_COLORS = [
+  "#4F46E5",
+  "#06B6D4",
+  "#10B981",
+  "#F59E0B",
+  "#EF4444",
+  "#8B5CF6",
+  "#EC4899",
+  "#14B8A6",
+  "#F97316",
+  "#64748B",
+  "#84CC16",
+  "#A855F7"
+];
+
 export default function Reports() {
   const [employees, setEmployees] = useState([]);
+  const [departments, setDepartments] = useState([]);
   const [attendance, setAttendance] = useState([]);
   const [leaves, setLeaves] = useState([]);
   const [payroll, setPayroll] = useState([]);
@@ -27,12 +52,14 @@ export default function Reports() {
     return [];
   };
 
+  // Load all report data from backend.
   const loadReports = async () => {
     setLoading(true);
     setError("");
 
     const results = await Promise.allSettled([
       api.get("/employees"),
+      api.get("/departments"),
       api.get(`/attendance/date/${todayString}`),
       api.get("/leaves"),
       api.get("/reports/payroll")
@@ -40,6 +67,7 @@ export default function Reports() {
 
     const labels = [
       "Employees",
+      "Departments",
       "Attendance",
       "Leave requests",
       "Payroll"
@@ -54,32 +82,40 @@ export default function Reports() {
       }
     });
 
-    if (results[0].status === "fulfilled") {
-      setEmployees(getItems(results[0].value.data));
-    } else {
-      setEmployees([]);
-    }
+    setEmployees(
+      results[0].status === "fulfilled"
+        ? getItems(results[0].value.data)
+        : []
+    );
 
-    if (results[1].status === "fulfilled") {
-      setAttendance(getItems(results[1].value.data));
-    } else {
-      setAttendance([]);
-    }
+    setDepartments(
+      results[1].status === "fulfilled"
+        ? getItems(results[1].value.data)
+        : []
+    );
 
-    if (results[2].status === "fulfilled") {
-      setLeaves(getItems(results[2].value.data));
-    } else {
-      setLeaves([]);
-    }
+    setAttendance(
+      results[2].status === "fulfilled"
+        ? getItems(results[2].value.data)
+        : []
+    );
 
-    if (results[3].status === "fulfilled") {
-      setPayroll(getItems(results[3].value.data));
-    } else {
-      setPayroll([]);
-    }
+    setLeaves(
+      results[3].status === "fulfilled"
+        ? getItems(results[3].value.data)
+        : []
+    );
+
+    setPayroll(
+      results[4].status === "fulfilled"
+        ? getItems(results[4].value.data)
+        : []
+    );
 
     if (results.every((result) => result.status === "rejected")) {
-      setError("Unable to load reports. Please check your backend.");
+      setError(
+        "Unable to load reports. Please check your backend."
+      );
     }
 
     setLoading(false);
@@ -89,8 +125,32 @@ export default function Reports() {
     loadReports();
   }, []);
 
-  // Generate the month dropdown from payroll records
-  // and the previous 12 calendar months.
+  // Update employee status in the current page.
+  const handleEmployeeStatusChange = (employeeId, newStatus) => {
+    setEmployees((previousEmployees) =>
+      previousEmployees.map((employee) =>
+        employee.id === employeeId
+          ? {
+              ...employee,
+              employment_status: newStatus
+            }
+          : employee
+      )
+    );
+  };
+
+  // Department ID to department name mapping.
+  const departmentMap = useMemo(() => {
+    const map = {};
+
+    departments.forEach((department) => {
+      map[department.id] = department.department_name;
+    });
+
+    return map;
+  }, [departments]);
+
+  // Generate available payroll months.
   const availableMonths = useMemo(() => {
     const months = new Set();
 
@@ -122,18 +182,21 @@ export default function Reports() {
     return Array.from(months).sort().reverse();
   }, [payroll]);
 
-  // Filter payroll based on the selected month.
+  // Filter payroll based on selected month.
   const filteredPayroll = useMemo(() => {
     if (monthFilter === "all") {
       return payroll;
     }
 
     return payroll.filter((item) => {
-      const itemMonth = `${item.year}-${String(item.month).padStart(2, "0")}`;
+      const itemMonth =
+        `${item.year}-${String(item.month).padStart(2, "0")}`;
+
       return itemMonth === monthFilter;
     });
   }, [payroll, monthFilter]);
 
+  // Payroll calculations.
   const totalGross = filteredPayroll.reduce(
     (sum, item) => sum + Number(item.gross_salary || 0),
     0
@@ -149,6 +212,7 @@ export default function Reports() {
     0
   );
 
+  // Attendance calculations.
   const presentCount = attendance.filter(
     (item) => item.status?.toLowerCase() === "present"
   ).length;
@@ -161,27 +225,62 @@ export default function Reports() {
     (item) => item.status?.toLowerCase() === "half day"
   ).length;
 
+  // Leave calculations.
   const pendingLeaves = leaves.filter(
     (item) => item.status?.toLowerCase() === "pending"
   ).length;
 
-  // Employee department summary.
+  // Department employee count.
   const departmentSummary = useMemo(() => {
     const groups = {};
 
-    employees.forEach((employee) => {
-      const department =
-        employee.department_name ||
-        employee.department?.department_name ||
-        (employee.department_id
-          ? `Department ${employee.department_id}`
-          : "Unassigned");
-
-      groups[department] = (groups[department] || 0) + 1;
+    departments.forEach((department) => {
+      groups[department.id] = {
+        id: department.id,
+        name: department.department_name,
+        count: 0
+      };
     });
 
-    return Object.entries(groups).sort((a, b) => b[1] - a[1]);
-  }, [employees]);
+    employees.forEach((employee) => {
+      const departmentId = employee.department_id;
+
+      if (departmentId && groups[departmentId]) {
+        groups[departmentId].count += 1;
+      } else if (departmentId) {
+        groups[departmentId] = {
+          id: departmentId,
+          name:
+            employee.department_name ||
+            employee.department?.department_name ||
+            `Department ${departmentId}`,
+          count: (groups[departmentId]?.count || 0) + 1
+        };
+      } else {
+        groups.unassigned = {
+          id: null,
+          name: "Unassigned",
+          count: (groups.unassigned?.count || 0) + 1
+        };
+      }
+    });
+
+    return Object.values(groups).sort((a, b) => {
+      if (a.id === null) return 1;
+      if (b.id === null) return -1;
+      return a.id - b.id;
+    });
+  }, [employees, departments]);
+
+  // Pie chart uses departments that have employees.
+  const departmentChartData = useMemo(() => {
+    return departmentSummary
+      .filter((department) => department.count > 0)
+      .map((department) => ({
+        name: department.name,
+        employees: department.count
+      }));
+  }, [departmentSummary]);
 
   const formatCurrency = (amount) =>
     new Intl.NumberFormat("en-IN", {
@@ -200,7 +299,7 @@ export default function Reports() {
       });
   };
 
-  // Export the selected payroll records as a CSV file.
+  // Export payroll records as CSV.
   const downloadCSV = () => {
     const headers = [
       "Employee Code",
@@ -262,6 +361,7 @@ export default function Reports() {
     }, 1000);
   };
 
+  // Loading screen.
   if (loading) {
     return (
       <div className="reports-page">
@@ -285,7 +385,10 @@ export default function Reports() {
           </p>
         </div>
 
-        <button className="refresh-btn" onClick={loadReports}>
+        <button
+          className="refresh-btn"
+          onClick={loadReports}
+        >
           ↻ Refresh Reports
         </button>
       </div>
@@ -300,6 +403,7 @@ export default function Reports() {
 
       {/* Overview Cards */}
       <section className="report-stats">
+
         <div className="report-stat-card">
           <span>Total Employees</span>
           <h2>{employees.length}</h2>
@@ -309,7 +413,9 @@ export default function Reports() {
         <div className="report-stat-card">
           <span>Present Today</span>
           <h2>{presentCount}</h2>
-          <small>{attendance.length} attendance records today</small>
+          <small>
+            {attendance.length} attendance records today
+          </small>
         </div>
 
         <div className="report-stat-card">
@@ -323,55 +429,94 @@ export default function Reports() {
           <h2>{filteredPayroll.length}</h2>
           <small>Records in selected period</small>
         </div>
+
       </section>
 
-      {/* Department Overview */}
+      {/* Department Overview - Pie Chart */}
       <section className="report-panel">
+
         <div className="report-panel-heading">
           <div>
             <h2>Department Overview</h2>
-            <p>Employee distribution across departments.</p>
+            <p>
+              Employee distribution across departments.
+            </p>
           </div>
+
+          <span className="report-count">
+            {employees.length} Total Employees
+          </span>
         </div>
 
-        {departmentSummary.length === 0 ? (
+        {departmentChartData.length === 0 ? (
           <p className="report-empty">
             No employee records available.
           </p>
         ) : (
-          <div className="department-list">
-            {departmentSummary.map(([name, count]) => (
-              <div className="department-row" key={name}>
-                <div className="department-info">
-                  <strong>{name}</strong>
-                  <span>
-                    {count} employee{count !== 1 ? "s" : ""}
-                  </span>
-                </div>
+          <div className="department-chart-container">
 
-                <div className="department-bar">
-                  <div
-                    style={{
-                      width: `${(count / employees.length) * 100}%`
-                    }}
-                  />
-                </div>
-              </div>
-            ))}
+            <ResponsiveContainer width="100%" height={380}>
+              <PieChart>
+
+                <Pie
+                  data={departmentChartData}
+                  dataKey="employees"
+                  nameKey="name"
+                  cx="50%"
+                  cy="45%"
+                  innerRadius={65}
+                  outerRadius={115}
+                  paddingAngle={3}
+                  label={({ percent }) =>
+                    `${(percent * 100).toFixed(1)}%`
+                  }
+                  labelLine={false}
+                >
+                  {departmentChartData.map((entry, index) => (
+                    <Cell
+                      key={entry.name}
+                      fill={
+                        DEPARTMENT_COLORS[
+                          index % DEPARTMENT_COLORS.length
+                        ]
+                      }
+                    />
+                  ))}
+                </Pie>
+
+                <Tooltip
+                  formatter={(value) => [
+                    `${value} employees`,
+                    "Employee Count"
+                  ]}
+                />
+
+                <Legend
+                  verticalAlign="bottom"
+                  align="center"
+                />
+
+              </PieChart>
+            </ResponsiveContainer>
+
           </div>
         )}
       </section>
 
       {/* Attendance Summary */}
       <section className="report-panel">
+
         <div className="report-panel-heading">
           <div>
             <h2>Attendance Summary</h2>
-            <p>Attendance records for {todayString}.</p>
+            <p>
+              Attendance records for {todayString}.
+            </p>
           </div>
         </div>
 
         <div className="attendance-summary">
+
           <div>
             <span>Present</span>
             <strong>{presentCount}</strong>
@@ -391,11 +536,13 @@ export default function Reports() {
             <span>Total Records</span>
             <strong>{attendance.length}</strong>
           </div>
+
         </div>
       </section>
 
       {/* Employee Directory */}
       <section className="report-panel">
+
         <div className="report-panel-heading">
           <div>
             <h2>Employee Directory</h2>
@@ -409,6 +556,7 @@ export default function Reports() {
 
         <div className="report-table-wrapper">
           <table className="report-table">
+
             <thead>
               <tr>
                 <th>Employee Code</th>
@@ -428,42 +576,76 @@ export default function Reports() {
                   </td>
                 </tr>
               ) : (
-                employees.map((employee) => (
-                  <tr key={employee.id}>
-                    <td>{employee.employee_code}</td>
-                    <td>
-                      {employee.first_name} {employee.last_name}
-                    </td>
-                    <td>{employee.email}</td>
-                    <td>{employee.designation || "-"}</td>
-                    <td>
-                      {employee.department_name ||
-                        employee.department?.department_name ||
-                        employee.department_id ||
-                        "Unassigned"}
-                    </td>
-                    <td>
-                      <span className="report-status">
-                        {employee.employment_status || "Active"}
-                      </span>
-                    </td>
-                  </tr>
-                ))
+                employees.map((employee) => {
+                  const currentStatus =
+                    employee.employment_status?.toLowerCase() === "inactive"
+                      ? "Inactive"
+                      : "Active";
+
+                  return (
+                    <tr key={employee.id}>
+
+                      <td>{employee.employee_code}</td>
+
+                      <td>
+                        {employee.first_name} {employee.last_name}
+                      </td>
+
+                      <td>{employee.email}</td>
+
+                      <td>{employee.designation || "-"}</td>
+
+                      <td>
+                        {employee.department_name ||
+                          employee.department?.department_name ||
+                          departmentMap[employee.department_id] ||
+                          employee.department_id ||
+                          "Unassigned"}
+                      </td>
+
+                      <td>
+                        <select
+                          className={`employee-status-select ${
+                            currentStatus === "Active"
+                              ? "employee-status-active"
+                              : "employee-status-inactive"
+                          }`}
+                          value={currentStatus}
+                          onChange={(e) =>
+                            handleEmployeeStatusChange(
+                              employee.id,
+                              e.target.value
+                            )
+                          }
+                        >
+                          <option value="Active">Active</option>
+                          <option value="Inactive">Inactive</option>
+                        </select>
+                      </td>
+
+                    </tr>
+                  );
+                })
               )}
             </tbody>
+
           </table>
         </div>
       </section>
 
       {/* Payroll Summary */}
       <section className="report-panel">
+
         <div className="report-panel-heading payroll-report-heading">
           <div>
             <h2>Payroll Summary</h2>
-            <p>Review employee salary and payment information.</p>
+            <p>
+              Review employee salary and payment information.
+            </p>
           </div>
 
           <div className="report-actions">
+
             <select
               value={monthFilter}
               onChange={(e) => setMonthFilter(e.target.value)}
@@ -484,10 +666,12 @@ export default function Reports() {
             >
               ↓ Export CSV
             </button>
+
           </div>
         </div>
 
         <div className="payroll-summary-cards">
+
           <div>
             <span>Gross Salary</span>
             <strong>{formatCurrency(totalGross)}</strong>
@@ -502,10 +686,12 @@ export default function Reports() {
             <span>Net Salary</span>
             <strong>{formatCurrency(totalNet)}</strong>
           </div>
+
         </div>
 
         <div className="report-table-wrapper">
           <table className="report-table">
+
             <thead>
               <tr>
                 <th>Employee</th>
@@ -527,6 +713,7 @@ export default function Reports() {
               ) : (
                 filteredPayroll.map((item) => (
                   <tr key={item.id ?? item.payroll_id}>
+
                     <td>{item.employee_name}</td>
 
                     <td>
@@ -535,7 +722,9 @@ export default function Reports() {
                       )}
                     </td>
 
-                    <td>{formatCurrency(item.gross_salary)}</td>
+                    <td>
+                      {formatCurrency(item.gross_salary)}
+                    </td>
 
                     <td>
                       {formatCurrency(item.total_deductions)}
@@ -550,20 +739,25 @@ export default function Reports() {
                         {item.status}
                       </span>
                     </td>
+
                   </tr>
                 ))
               )}
             </tbody>
+
           </table>
         </div>
       </section>
 
       {/* Leave Overview */}
       <section className="report-panel">
+
         <div className="report-panel-heading">
           <div>
             <h2>Leave Overview</h2>
-            <p>Employee leave requests and their current status.</p>
+            <p>
+              Employee leave requests and their current status.
+            </p>
           </div>
 
           <span className="report-count">
@@ -572,8 +766,10 @@ export default function Reports() {
         </div>
 
         <div className="leave-summary">
+
           {["Pending", "Approved", "Rejected"].map((status) => (
             <div key={status}>
+
               <span>{status}</span>
 
               <strong>
@@ -582,8 +778,10 @@ export default function Reports() {
                     item.status?.toLowerCase() === status.toLowerCase()
                 ).length}
               </strong>
+
             </div>
           ))}
+
         </div>
       </section>
 

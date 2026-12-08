@@ -1,188 +1,515 @@
 
-import logging
-from datetime import date, time
+from datetime import date, datetime, time
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    Query,
+    status,
+)
+
 from sqlalchemy.orm import Session
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.exc import IntegrityError
 
 from app.database import get_db
+
 from app.models.attendance import Attendance
 from app.models.employee import Employee
 
-logger = logging.getLogger(__name__)
-
-router = APIRouter(
-    prefix="/attendance",
-    tags=["Attendance"]
+from app.schemas.attendance import (
+    AttendanceCreate,
+    AttendanceUpdate,
+    AttendanceRead,
+    CheckInRequest,
+    CheckOutRequest,
 )
 
 
-def attendance_response(record, employee):
-    return {
-        "id": record.id,
-        "employee_id": record.employee_id,
-        "employee_name": (
-            f"{employee.first_name} {employee.last_name}"
-        ),
-        "employee_code": employee.employee_code,
-        "attendance_date": record.attendance_date.isoformat(),
-        "check_in": (
-            record.check_in.strftime("%H:%M:%S")
-            if record.check_in else None
-        ),
-        "check_out": (
-            record.check_out.strftime("%H:%M:%S")
-            if record.check_out else None
-        ),
-        "status": record.status,
-        "remarks": record.remarks
-    }
+# ==========================================
+# ROUTER CONFIGURATION
+# ==========================================
+
+router = APIRouter(
+    prefix="/attendance",
+    tags=["Attendance"],
+)
 
 
-# GET: List all attendance records
-@router.get("")
-def list_attendance(db: Session = Depends(get_db)):
-    records = (
-        db.query(Attendance, Employee)
-        .join(Employee, Attendance.employee_id == Employee.id)
+# ==========================================
+# HELPER: GET EMPLOYEE
+# ==========================================
+
+def get_employee_or_404(
+    employee_id: int,
+    db: Session,
+):
+    employee = db.query(Employee).filter(
+        Employee.id == employee_id
+    ).first()
+
+    if employee is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Employee not found.",
+        )
+
+    return employee
+
+
+# ==========================================
+# 1. GET ALL ATTENDANCE RECORDS
+# ==========================================
+
+@router.get(
+    "",
+    response_model=list[AttendanceRead],
+)
+def get_attendance_records(
+    attendance_date: date | None = None,
+    employee_id: int | None = Query(default=None, gt=0),
+    attendance_status: str | None = None,
+    start_date: date | None = None,
+    end_date: date | None = None,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=100, ge=1, le=500),
+    db: Session = Depends(get_db),
+):
+
+    query = db.query(Attendance)
+
+    if attendance_date:
+        query = query.filter(
+            Attendance.attendance_date == attendance_date
+        )
+
+    if employee_id:
+        query = query.filter(
+            Attendance.employee_id == employee_id
+        )
+
+    if attendance_status:
+        query = query.filter(
+            Attendance.status.ilike(
+                attendance_status.strip()
+            )
+        )
+
+    if start_date:
+        query = query.filter(
+            Attendance.attendance_date >= start_date
+        )
+
+    if end_date:
+        query = query.filter(
+            Attendance.attendance_date <= end_date
+        )
+
+    if start_date and end_date and start_date > end_date:
+        raise HTTPException(
+            status_code=400,
+            detail="Start date cannot be after end date.",
+        )
+
+    return (
+        query
         .order_by(Attendance.attendance_date.desc())
+        .offset(skip)
+        .limit(limit)
         .all()
     )
 
-    return [
-        attendance_response(record, employee)
-        for record, employee in records
-    ]
 
+# ==========================================
+# 2. CREATE ATTENDANCE RECORD
+# ==========================================
 
-# POST: Create attendance
-@router.post("", status_code=201)
+@router.post(
+    "",
+    response_model=AttendanceRead,
+    status_code=status.HTTP_201_CREATED,
+)
 def create_attendance(
-    payload: dict,
-    db: Session = Depends(get_db)
+    payload: AttendanceCreate,
+    db: Session = Depends(get_db),
 ):
-    try:
-        employee_id = int(payload["employee_id"])
 
-        attendance_date = date.fromisoformat(
-            payload["attendance_date"]
-        )
-
-        check_in = (
-            time.fromisoformat(payload["check_in"])
-            if payload.get("check_in") else None
-        )
-
-        check_out = (
-            time.fromisoformat(payload["check_out"])
-            if payload.get("check_out") else None
-        )
-
-    except (KeyError, ValueError, TypeError):
-        raise HTTPException(
-            status_code=422,
-            detail="Provide a valid employee_id, attendance_date and time."
-        )
-
-    status = payload.get("status", "Present")
-
-    allowed_statuses = [
-        "Present",
-        "Absent",
-        "Half Day",
-        "On Leave"
-    ]
-
-    if status not in allowed_statuses:
-        raise HTTPException(
-            status_code=422,
-            detail="Invalid attendance status."
-        )
-
-    employee = (
-        db.query(Employee)
-        .filter(Employee.id == employee_id)
-        .first()
+    get_employee_or_404(
+        payload.employee_id,
+        db,
     )
 
-    if not employee:
+    existing_record = db.query(Attendance).filter(
+        Attendance.employee_id == payload.employee_id,
+        Attendance.attendance_date == payload.attendance_date,
+    ).first()
+
+    if existing_record:
         raise HTTPException(
-            status_code=404,
-            detail="Employee not found."
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Attendance already exists for this employee and date.",
         )
 
-    existing = (
-        db.query(Attendance)
-        .filter(
-            Attendance.employee_id == employee_id,
-            Attendance.attendance_date == attendance_date
-        )
-        .first()
-    )
-
-    if existing:
+    if (
+        payload.check_in
+        and payload.check_out
+        and payload.check_out <= payload.check_in
+    ):
         raise HTTPException(
-            status_code=409,
-            detail="Attendance already exists for this employee on this date."
+            status_code=400,
+            detail="Check-out time must be after check-in time.",
         )
 
-    if check_in and check_out and check_out < check_in:
-        raise HTTPException(
-            status_code=422,
-            detail="Check-out time cannot be earlier than check-in time."
-        )
-
-    record = Attendance(
-        employee_id=employee_id,
-        attendance_date=attendance_date,
-        check_in=check_in,
-        check_out=check_out,
-        status=status,
-        remarks=payload.get("remarks")
+    attendance = Attendance(
+        **payload.model_dump()
     )
 
     try:
-        db.add(record)
+        db.add(attendance)
         db.commit()
-        db.refresh(record)
+        db.refresh(attendance)
 
-    except IntegrityError as e:
+        return attendance
+
+    except IntegrityError:
         db.rollback()
-        logger.exception("Attendance integrity error")
 
         raise HTTPException(
-            status_code=409,
-            detail="Database constraint error. Check whether attendance already exists."
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Attendance record already exists.",
         )
 
-    except SQLAlchemyError as e:
+    except Exception:
         db.rollback()
-        logger.exception("Attendance database error")
 
         raise HTTPException(
             status_code=500,
-            detail=str(e.orig)
+            detail="Unable to create attendance record.",
         )
 
-    return attendance_response(record, employee)
 
+# ==========================================
+# 3. GET ATTENDANCE BY ID
+# ==========================================
 
-# GET: Attendance records for a particular date
-@router.get("/date/{attendance_date}")
-def attendance_by_date(
-    attendance_date: date,
-    db: Session = Depends(get_db)
+@router.get(
+    "/{attendance_id}",
+    response_model=AttendanceRead,
+)
+def get_attendance(
+    attendance_id: int,
+    db: Session = Depends(get_db),
 ):
-    records = (
-        db.query(Attendance, Employee)
-        .join(Employee, Attendance.employee_id == Employee.id)
-        .filter(Attendance.attendance_date == attendance_date)
-        .order_by(Employee.first_name)
-        .all()
+
+    record = db.query(Attendance).filter(
+        Attendance.id == attendance_id
+    ).first()
+
+    if record is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Attendance record not found.",
+        )
+
+    return record
+
+
+# ==========================================
+# 4. GET EMPLOYEE ATTENDANCE HISTORY
+# ==========================================
+
+@router.get(
+    "/employee/{employee_id}",
+    response_model=list[AttendanceRead],
+)
+def get_employee_attendance(
+    employee_id: int,
+    start_date: date | None = None,
+    end_date: date | None = None,
+    db: Session = Depends(get_db),
+):
+
+    get_employee_or_404(employee_id, db)
+
+    query = db.query(Attendance).filter(
+        Attendance.employee_id == employee_id
     )
 
-    return [
-        attendance_response(record, employee)
-        for record, employee in records
-    ]
+    if start_date:
+        query = query.filter(
+            Attendance.attendance_date >= start_date
+        )
+
+    if end_date:
+        query = query.filter(
+            Attendance.attendance_date <= end_date
+        )
+
+    if start_date and end_date and start_date > end_date:
+        raise HTTPException(
+            status_code=400,
+            detail="Start date cannot be after end date.",
+        )
+
+    return query.order_by(
+        Attendance.attendance_date.desc()
+    ).all()
+
+
+# ==========================================
+# 5. EMPLOYEE CHECK-IN
+# ==========================================
+
+@router.post(
+    "/check-in",
+    response_model=AttendanceRead,
+)
+def employee_check_in(
+    payload: CheckInRequest,
+    db: Session = Depends(get_db),
+):
+
+    get_employee_or_404(payload.employee_id, db)
+
+    today = date.today()
+    current_time = datetime.now().time().replace(microsecond=0)
+
+    record = db.query(Attendance).filter(
+        Attendance.employee_id == payload.employee_id,
+        Attendance.attendance_date == today,
+    ).first()
+
+    if record:
+        if record.check_in:
+            raise HTTPException(
+                status_code=400,
+                detail="Employee has already checked in today.",
+            )
+
+        record.check_in = current_time
+
+        if record.status == "Absent":
+            record.status = "Present"
+
+    else:
+        record = Attendance(
+            employee_id=payload.employee_id,
+            attendance_date=today,
+            check_in=current_time,
+            status="Present",
+        )
+
+        db.add(record)
+
+    try:
+        db.commit()
+        db.refresh(record)
+
+        return record
+
+    except IntegrityError:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=409,
+            detail="Attendance record already exists.",
+        )
+
+    except Exception:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to process check-in.",
+        )
+
+
+# ==========================================
+# 6. EMPLOYEE CHECK-OUT
+# ==========================================
+
+@router.post(
+    "/check-out",
+    response_model=AttendanceRead,
+)
+def employee_check_out(
+    payload: CheckOutRequest,
+    db: Session = Depends(get_db),
+):
+
+    get_employee_or_404(payload.employee_id, db)
+
+    today = date.today()
+
+    record = db.query(Attendance).filter(
+        Attendance.employee_id == payload.employee_id,
+        Attendance.attendance_date == today,
+    ).first()
+
+    if record is None or record.check_in is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Employee must check in before checking out.",
+        )
+
+    if record.check_out:
+        raise HTTPException(
+            status_code=400,
+            detail="Employee has already checked out today.",
+        )
+
+    current_time = datetime.now().time().replace(microsecond=0)
+
+    if current_time <= record.check_in:
+        raise HTTPException(
+            status_code=400,
+            detail="Check-out must be after check-in.",
+        )
+
+    record.check_out = current_time
+
+    try:
+        db.commit()
+        db.refresh(record)
+
+        return record
+
+    except Exception:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to process check-out.",
+        )
+
+
+# ==========================================
+# 7. UPDATE ATTENDANCE
+# ==========================================
+
+@router.put(
+    "/{attendance_id}",
+    response_model=AttendanceRead,
+)
+def update_attendance(
+    attendance_id: int,
+    payload: AttendanceUpdate,
+    db: Session = Depends(get_db),
+):
+
+    record = db.query(Attendance).filter(
+        Attendance.id == attendance_id
+    ).first()
+
+    if record is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Attendance record not found.",
+        )
+
+    update_data = payload.model_dump(
+        exclude_unset=True
+    )
+
+    new_date = update_data.get(
+        "attendance_date",
+        record.attendance_date,
+    )
+
+    new_check_in = update_data.get(
+        "check_in",
+        record.check_in,
+    )
+
+    new_check_out = update_data.get(
+        "check_out",
+        record.check_out,
+    )
+
+    if (
+        new_check_in is not None
+        and new_check_out is not None
+        and new_check_out <= new_check_in
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Check-out must be after check-in.",
+        )
+
+    if "attendance_date" in update_data:
+        duplicate = db.query(Attendance).filter(
+            Attendance.employee_id == record.employee_id,
+            Attendance.attendance_date == new_date,
+            Attendance.id != attendance_id,
+        ).first()
+
+        if duplicate:
+            raise HTTPException(
+                status_code=409,
+                detail="Attendance already exists for this date.",
+            )
+
+    for field, value in update_data.items():
+        setattr(record, field, value)
+
+    try:
+        db.commit()
+        db.refresh(record)
+
+        return record
+
+    except IntegrityError:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=409,
+            detail="Attendance record conflicts with another record.",
+        )
+
+    except Exception:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to update attendance.",
+        )
+
+
+# ==========================================
+# 8. DELETE ATTENDANCE RECORD
+# ==========================================
+
+@router.delete(
+    "/{attendance_id}",
+)
+def delete_attendance(
+    attendance_id: int,
+    db: Session = Depends(get_db),
+):
+
+    record = db.query(Attendance).filter(
+        Attendance.id == attendance_id
+    ).first()
+
+    if record is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Attendance record not found.",
+        )
+
+    try:
+        db.delete(record)
+        db.commit()
+
+        return {
+            "message": "Attendance record deleted successfully.",
+            "attendance_id": attendance_id,
+        }
+
+    except Exception:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to delete attendance record.",
+        )

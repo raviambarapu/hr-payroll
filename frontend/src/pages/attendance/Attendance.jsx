@@ -231,7 +231,8 @@ export default function Attendance() {
   ).length;
 
   return (
-    <>
+    <div className="attendance-page">
+
       {/* Page Heading */}
       <div className="page-heading">
         <div>
@@ -555,6 +556,7 @@ export default function Attendance() {
         </div>
 
       </section>
-    </>
+
+    </div>
   );
 }

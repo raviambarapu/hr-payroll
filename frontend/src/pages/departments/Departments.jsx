@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import "./Departments.css";
 
 const API_URL = "http://127.0.0.1:8000/api";
 
@@ -55,6 +56,13 @@ const defaultDepartments = [
   }
 ];
 
+// Sort departments by ID in ascending order
+function sortDepartmentsById(departmentList) {
+  return [...departmentList].sort(
+    (a, b) => Number(a.id) - Number(b.id)
+  );
+}
+
 export default function Departments() {
   const [departments, setDepartments] = useState([]);
   const [showForm, setShowForm] = useState(false);
@@ -79,11 +87,20 @@ export default function Departments() {
       const response = await fetch(`${API_URL}/departments`);
 
       if (!response.ok) {
-        throw new Error("Unable to load departments. Check your backend.");
+        throw new Error(
+          "Unable to load departments. Check your backend."
+        );
       }
 
       const data = await response.json();
-      setDepartments(data);
+
+      // Sort department records by ID
+      const departmentList = Array.isArray(data)
+        ? data
+        : data.items || [];
+
+      setDepartments(sortDepartmentsById(departmentList));
+
     } catch (err) {
       setError(err.message);
     } finally {
@@ -95,6 +112,7 @@ export default function Departments() {
     loadDepartments();
   }, []);
 
+  // Handle form inputs
   function handleChange(e) {
     setForm({
       ...form,
@@ -124,6 +142,7 @@ export default function Departments() {
 
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
+
       throw new Error(
         data.detail || `Could not add ${department.department_name}`
       );
@@ -167,6 +186,7 @@ export default function Departments() {
       setSuccess("Department added successfully.");
 
       await loadDepartments();
+
     } catch (err) {
       setError(err.message);
     } finally {
@@ -185,10 +205,16 @@ export default function Departments() {
       const response = await fetch(`${API_URL}/departments`);
 
       if (!response.ok) {
-        throw new Error("Unable to check existing departments.");
+        throw new Error(
+          "Unable to check existing departments."
+        );
       }
 
-      const existingDepartments = await response.json();
+      const data = await response.json();
+
+      const existingDepartments = Array.isArray(data)
+        ? data
+        : data.items || [];
 
       const existingNames = new Set(
         existingDepartments.map((item) =>
@@ -199,13 +225,21 @@ export default function Departments() {
       let addedCount = 0;
 
       for (const department of defaultDepartments) {
-        if (existingNames.has(department.department_name.toLowerCase())) {
+        if (
+          existingNames.has(
+            department.department_name.toLowerCase()
+          )
+        ) {
           continue;
         }
 
         await createDepartment(department);
+
         addedCount++;
-        existingNames.add(department.department_name.toLowerCase());
+
+        existingNames.add(
+          department.department_name.toLowerCase()
+        );
       }
 
       await loadDepartments();
@@ -215,6 +249,7 @@ export default function Departments() {
           ? "All standard departments already exist."
           : `${addedCount} standard departments added successfully.`
       );
+
     } catch (err) {
       setError(err.message);
       await loadDepartments();
@@ -223,10 +258,13 @@ export default function Departments() {
     }
   }
 
-  const filteredDepartments = departments.filter((department) =>
-    department.department_name
-      ?.toLowerCase()
-      .includes(search.toLowerCase())
+  // Search departments and maintain ID ascending order
+  const filteredDepartments = sortDepartmentsById(
+    departments.filter((department) =>
+      department.department_name
+        ?.toLowerCase()
+        .includes(search.toLowerCase())
+    )
   );
 
   const inputStyle = {
@@ -257,7 +295,8 @@ export default function Departments() {
   };
 
   return (
-    <div style={{ padding: "32px" }}>
+
+  <div className="departments-page" style={{ padding: "32px" }}>
 
       {/* Page heading */}
       <div
@@ -276,6 +315,7 @@ export default function Departments() {
         </div>
 
         <button
+          type="button"
           onClick={() => setShowForm(!showForm)}
           style={buttonStyle}
         >
@@ -283,7 +323,7 @@ export default function Departments() {
         </button>
       </div>
 
-      {/* Messages */}
+      {/* Error message */}
       {error && (
         <div
           style={{
@@ -298,6 +338,7 @@ export default function Departments() {
         </div>
       )}
 
+      {/* Success message */}
       {success && (
         <div
           style={{
@@ -363,6 +404,7 @@ export default function Departments() {
         </div>
 
         <button
+          type="button"
           onClick={handleAddAll}
           disabled={addingAll || loading}
           style={{
@@ -371,7 +413,9 @@ export default function Departments() {
             opacity: addingAll || loading ? 0.6 : 1
           }}
         >
-          {addingAll ? "Adding Departments..." : "Add All Standard Departments"}
+          {addingAll
+            ? "Adding Departments..."
+            : "Add All Standard Departments"}
         </button>
       </section>
 
@@ -455,7 +499,9 @@ export default function Departments() {
             marginBottom: "20px"
           }}
         >
-          <h2>Department Directory ({departments.length})</h2>
+          <h2>
+            Department Directory ({departments.length})
+          </h2>
 
           <input
             style={{
@@ -492,15 +538,30 @@ export default function Departments() {
               <tbody>
                 {filteredDepartments.map((department) => (
                   <tr key={department.id}>
-                    <td style={{ padding: "14px", borderBottom: "1px solid #eee" }}>
+                    <td
+                      style={{
+                        padding: "14px",
+                        borderBottom: "1px solid #eee"
+                      }}
+                    >
                       {department.id}
                     </td>
 
-                    <td style={{ padding: "14px", borderBottom: "1px solid #eee" }}>
+                    <td
+                      style={{
+                        padding: "14px",
+                        borderBottom: "1px solid #eee"
+                      }}
+                    >
                       {department.department_name}
                     </td>
 
-                    <td style={{ padding: "14px", borderBottom: "1px solid #eee" }}>
+                    <td
+                      style={{
+                        padding: "14px",
+                        borderBottom: "1px solid #eee"
+                      }}
+                    >
                       {department.description || "-"}
                     </td>
                   </tr>
@@ -510,6 +571,7 @@ export default function Departments() {
           </div>
         )}
       </section>
+
     </div>
   );
 }

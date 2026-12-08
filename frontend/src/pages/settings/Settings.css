@@ -1,10 +1,25 @@
 
+/* =========================================
+   PAYFLOW - COMPANY SETTINGS
+========================================= */
+
 .settings-page {
   width: 100%;
   max-width: 1250px;
+  min-height: 100vh;
   margin: 0 auto;
   padding: 32px;
   color: #17233c;
+
+  /* Same lavender-blue background */
+  background: linear-gradient(
+    135deg,
+    #eee9ff 0%,
+    #eaf2ff 55%,
+    #dfeaff 100%
+  );
+
+  box-sizing: border-box;
 }
 
 .settings-header {
@@ -224,6 +239,10 @@
     transform: rotate(360deg);
   }
 }
+
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
 
 @media (max-width: 768px) {
   .settings-page {
