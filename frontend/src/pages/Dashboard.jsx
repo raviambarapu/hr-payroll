@@ -15,7 +15,9 @@ import {
 } from "recharts";
 import "./Dashboard.css";
 
-const API = "http://127.0.0.1:8000/api";
+const API = import.meta.env.PROD
+  ? "/api"
+  : "http://127.0.0.1:8000/api";
 
 const COLORS = [
   "#7138e8", "#60a5fa", "#20c997", "#f59e0b",

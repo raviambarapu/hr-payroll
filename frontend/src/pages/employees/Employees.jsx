@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import "./Employees.css";
 
-const API_URL = "http://127.0.0.1:8000/api";
+const API_URL = import.meta.env.PROD ? "/api" : "http://127.0.0.1:8000/api";
 
 export default function Employees() {
   const [employees, setEmployees] = useState([]);
