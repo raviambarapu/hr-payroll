@@ -29,14 +29,25 @@ router = APIRouter(
 )
 
 
-# --------------------------------------------------
-# FILE STORAGE
-# --------------------------------------------------
+# ==========================================
+# FILE STORAGE CONFIGURATION
+# ==========================================
 
-BASE_DIR = Path(__file__).resolve().parents[2]
-UPLOAD_DIR = BASE_DIR / "uploads" / "documents"
+if os.getenv("VERCEL") == "1":
+    # Vercel allows temporary writes inside /tmp.
+    UPLOAD_DIR = Path("/tmp/payflow/uploads/documents")
+else:
+    # Local development storage.
+    BASE_DIR = Path(__file__).resolve().parents[2]
+    UPLOAD_DIR = BASE_DIR / "uploads" / "documents"
 
+# Create the upload directory if it doesn't exist.
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+
+
+# ==========================================
+# FILE VALIDATION
+# ==========================================
 
 ALLOWED_EXTENSIONS = {
     ".pdf",
@@ -51,7 +62,13 @@ MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
 
 
 def validate_file(file: UploadFile):
-    extension = Path(file.filename or "").suffix.lower()
+    if not file.filename:
+        raise HTTPException(
+            status_code=400,
+            detail="Please select a file.",
+        )
+
+    extension = Path(file.filename).suffix.lower()
 
     if extension not in ALLOWED_EXTENSIONS:
         raise HTTPException(
@@ -59,23 +76,25 @@ def validate_file(file: UploadFile):
             detail="Unsupported file type. Allowed: PDF, DOC, DOCX, JPG, JPEG, PNG.",
         )
 
-    if not file.filename:
-        raise HTTPException(
-            status_code=400,
-            detail="Please select a file.",
-        )
 
+# ==========================================
+# SAVE UPLOADED FILE
+# ==========================================
 
 async def save_uploaded_file(file: UploadFile):
     validate_file(file)
 
-    stored_name = f"{uuid.uuid4().hex}{Path(file.filename).suffix.lower()}"
+    extension = Path(file.filename).suffix.lower()
+
+    stored_name = f"{uuid.uuid4().hex}{extension}"
+
     destination = UPLOAD_DIR / stored_name
 
     size = 0
 
     try:
         with destination.open("wb") as output:
+
             while True:
                 chunk = await file.read(1024 * 1024)
 
@@ -95,6 +114,7 @@ async def save_uploaded_file(file: UploadFile):
     except Exception:
         if destination.exists():
             destination.unlink()
+
         raise
 
     finally:
@@ -109,19 +129,30 @@ async def save_uploaded_file(file: UploadFile):
     }
 
 
+# ==========================================
+# DELETE STORED FILE
+# ==========================================
+
 def delete_stored_file(file_path: str):
+
     path = Path(file_path).resolve()
 
-    # Only delete files inside the configured document upload directory.
-    if path.parent == UPLOAD_DIR.resolve() and path.is_file():
+    upload_directory = UPLOAD_DIR.resolve()
+
+    # Only delete files directly inside our upload folder.
+    if path.parent == upload_directory and path.is_file():
         path.unlink()
 
 
-# --------------------------------------------------
-# HELPERS
-# --------------------------------------------------
+# ==========================================
+# COMMON HELPERS
+# ==========================================
 
-def get_employee_or_404(db: Session, employee_id: int):
+def get_employee_or_404(
+    db: Session,
+    employee_id: int,
+):
+
     employee = (
         db.query(Employee)
         .options(joinedload(Employee.department))
@@ -138,11 +169,17 @@ def get_employee_or_404(db: Session, employee_id: int):
     return employee
 
 
-def get_document_or_404(db: Session, document_id: int):
+def get_document_or_404(
+    db: Session,
+    document_id: int,
+):
+
     document = (
         db.query(Document)
         .options(
-            joinedload(Document.employee).joinedload(Employee.department)
+            joinedload(Document.employee).joinedload(
+                Employee.department
+            )
         )
         .filter(Document.id == document_id)
         .first()
@@ -157,7 +194,12 @@ def get_document_or_404(db: Session, document_id: int):
     return document
 
 
+# ==========================================
+# SERIALIZE DOCUMENT
+# ==========================================
+
 def serialize_document(document: Document):
+
     employee = document.employee
 
     employee_name = (
@@ -191,13 +233,22 @@ def serialize_document(document: Document):
     }
 
 
+# ==========================================
+# CALCULATE DOCUMENT STATUS
+# ==========================================
+
 def get_effective_status(document: Document):
+
     if document.status == "Pending":
         return "Pending"
 
     if document.expiry_date:
+
         today = date.today()
-        days_remaining = (document.expiry_date - today).days
+
+        days_remaining = (
+            document.expiry_date - today
+        ).days
 
         if days_remaining < 0:
             return "Expired"
@@ -208,30 +259,34 @@ def get_effective_status(document: Document):
     return document.status
 
 
-# --------------------------------------------------
+# ==========================================
 # DOCUMENT SUMMARY
-# --------------------------------------------------
+# ==========================================
 
 @router.get("/summary")
 def get_document_summary(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
+
     documents = db.query(Document).all()
 
     total_documents = len(documents)
 
     employees_with_documents = len({
-        document.employee_id for document in documents
+        document.employee_id
+        for document in documents
     })
 
     pending_review = sum(
-        1 for document in documents
+        1
+        for document in documents
         if get_effective_status(document) == "Pending"
     )
 
     verified_documents = sum(
-        1 for document in documents
+        1
+        for document in documents
         if get_effective_status(document) == "Verified"
     )
 
@@ -243,9 +298,9 @@ def get_document_summary(
     }
 
 
-# --------------------------------------------------
+# ==========================================
 # GET ALL DOCUMENTS WITH FILTERS
-# --------------------------------------------------
+# ==========================================
 
 @router.get("/")
 def get_documents(
@@ -257,19 +312,26 @@ def get_documents(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
+
     query = (
         db.query(Document)
         .join(Document.employee)
         .options(
-            joinedload(Document.employee).joinedload(Employee.department)
+            joinedload(Document.employee).joinedload(
+                Employee.department
+            )
         )
     )
 
     if employee_id is not None:
-        query = query.filter(Document.employee_id == employee_id)
+        query = query.filter(
+            Document.employee_id == employee_id
+        )
 
     if department_id is not None:
-        query = query.filter(Employee.department_id == department_id)
+        query = query.filter(
+            Employee.department_id == department_id
+        )
 
     if document_type:
         query = query.filter(
@@ -277,6 +339,7 @@ def get_documents(
         )
 
     if search:
+
         search_value = f"%{search.strip()}%"
 
         query = query.filter(
@@ -288,7 +351,11 @@ def get_documents(
             | (Employee.employee_code.ilike(search_value))
         )
 
-    documents = query.order_by(Document.id.desc()).all()
+    documents = (
+        query
+        .order_by(Document.id.desc())
+        .all()
+    )
 
     if status:
         documents = [
@@ -303,9 +370,9 @@ def get_documents(
     ]
 
 
-# --------------------------------------------------
+# ==========================================
 # UPLOAD DOCUMENT
-# --------------------------------------------------
+# ==========================================
 
 @router.post("/")
 async def upload_document(
@@ -317,6 +384,7 @@ async def upload_document(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
+
     if not document_name.strip():
         raise HTTPException(
             status_code=400,
@@ -356,7 +424,11 @@ async def upload_document(
 
     except Exception:
         db.rollback()
-        delete_stored_file(file_info["file_path"])
+
+        delete_stored_file(
+            file_info["file_path"]
+        )
+
         raise
 
     return serialize_document(
@@ -364,9 +436,9 @@ async def upload_document(
     )
 
 
-# --------------------------------------------------
+# ==========================================
 # GET SINGLE DOCUMENT
-# --------------------------------------------------
+# ==========================================
 
 @router.get("/{document_id}")
 def get_document(
@@ -374,13 +446,18 @@ def get_document(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    document = get_document_or_404(db, document_id)
+
+    document = get_document_or_404(
+        db,
+        document_id,
+    )
+
     return serialize_document(document)
 
 
-# --------------------------------------------------
+# ==========================================
 # DOWNLOAD DOCUMENT
-# --------------------------------------------------
+# ==========================================
 
 @router.get("/{document_id}/download")
 def download_document(
@@ -388,12 +465,20 @@ def download_document(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    document = get_document_or_404(db, document_id)
 
-    file_path = Path(document.file_path).resolve()
+    document = get_document_or_404(
+        db,
+        document_id,
+    )
+
+    file_path = Path(
+        document.file_path
+    ).resolve()
+
+    upload_directory = UPLOAD_DIR.resolve()
 
     if (
-        file_path.parent != UPLOAD_DIR.resolve()
+        file_path.parent != upload_directory
         or not file_path.is_file()
     ):
         raise HTTPException(
@@ -404,13 +489,16 @@ def download_document(
     return FileResponse(
         path=str(file_path),
         filename=document.file_name,
-        media_type=document.content_type or "application/octet-stream",
+        media_type=(
+            document.content_type
+            or "application/octet-stream"
+        ),
     )
 
 
-# --------------------------------------------------
+# ==========================================
 # UPDATE DOCUMENT DETAILS
-# --------------------------------------------------
+# ==========================================
 
 @router.put("/{document_id}")
 def update_document(
@@ -421,9 +509,14 @@ def update_document(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    document = get_document_or_404(db, document_id)
+
+    document = get_document_or_404(
+        db,
+        document_id,
+    )
 
     if document_name is not None:
+
         if not document_name.strip():
             raise HTTPException(
                 status_code=400,
@@ -433,6 +526,7 @@ def update_document(
         document.document_name = document_name.strip()
 
     if document_type is not None:
+
         if not document_type.strip():
             raise HTTPException(
                 status_code=400,
@@ -442,6 +536,7 @@ def update_document(
         document.document_type = document_type.strip()
 
     if expiry_date is not None:
+
         if expiry_date < date.today():
             raise HTTPException(
                 status_code=400,
@@ -463,9 +558,9 @@ def update_document(
     )
 
 
-# --------------------------------------------------
+# ==========================================
 # UPDATE DOCUMENT STATUS
-# --------------------------------------------------
+# ==========================================
 
 @router.patch("/{document_id}/status")
 def update_document_status(
@@ -474,7 +569,11 @@ def update_document_status(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    document = get_document_or_404(db, document_id)
+
+    document = get_document_or_404(
+        db,
+        document_id,
+    )
 
     document.status = payload.status
 
@@ -491,9 +590,9 @@ def update_document_status(
     )
 
 
-# --------------------------------------------------
+# ==========================================
 # DELETE DOCUMENT
-# --------------------------------------------------
+# ==========================================
 
 @router.delete("/{document_id}")
 def delete_document(
@@ -501,7 +600,11 @@ def delete_document(
     db: Session = Depends(get_db),
     current_user=Depends(get_current_user),
 ):
-    document = get_document_or_404(db, document_id)
+
+    document = get_document_or_404(
+        db,
+        document_id,
+    )
 
     file_path = document.file_path
 
